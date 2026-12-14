@@ -1,12 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Only these Google accounts can see and change the farm data.
-    // To add someone, add their Gmail address to the list (lowercase), then Publish.
+    // Who can see and change the farm data:
+    // - anyone with an email + password account you created in Authentication -> Users
+    //   (keep "Enable create (sign-up)" turned OFF in Authentication -> Settings -> User actions)
+    // - Google accounts only if their Gmail address is in the list below
     function allowed() {
-      return request.auth != null && request.auth.token.email in [
-        'owner@example.com'
-      ];
+      return request.auth != null && (
+        request.auth.token.firebase.sign_in_provider == 'password' ||
+        request.auth.token.email in []
+      );
     }
     match /data/farm/{rest=**} {
       allow read, write: if allowed();
