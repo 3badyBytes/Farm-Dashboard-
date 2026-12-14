@@ -1,18 +1,84 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Who can see and change the farm data:
-    // - anyone with an email + password account you created in Authentication -> Users
-    //   (keep "Enable create (sign-up)" turned OFF in Authentication -> Settings -> User actions)
-    // - Google accounts only if their Gmail address is in the list below
-    function allowed() {
-      return request.auth != null && (
-        request.auth.token.firebase.sign_in_provider == 'password' ||
-        request.auth.token.email in []
-      );
+    function signedIn() { return request.auth != null; }
+    function provider() { return request.auth.token.firebase.sign_in_provider; }
+    function isPw() { return signedIn() && provider() == 'password'; }
+    function isAnon() { return signedIn() && provider() == 'anonymous'; }
+
+    // Owners: email + password accounts with a users/{uid} record naming their farm.
+    function isOwner(farmId) {
+      return isPw() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.farmId == farmId;
     }
-    match /data/farm/{rest=**} {
-      allow read, write: if allowed();
+    // Same, but also true inside the batch that creates the owner record (for writes only).
+    function willOwn(farmId) {
+      return isPw() && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.farmId == farmId;
+    }
+    // Workers: phone + farm code sessions. Access ends as soon as the owner deletes the worker
+    // (their phone login is removed) or the worker code changes.
+    function sess() { return get(/databases/$(database)/documents/sessions/$(request.auth.uid)).data; }
+    function isWorker(farmId) {
+      return isAnon() && exists(/databases/$(database)/documents/sessions/$(request.auth.uid))
+        && sess().farmId == farmId
+        && exists(/databases/$(database)/documents/farms/$(farmId)/logins/$(sess().phone))
+        && get(/databases/$(database)/documents/farms/$(farmId)/private/codes).data.worker == sess().code;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if isPw() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['farmId', 'via', 'code', 'email', 'at'])
+        && (
+          (request.resource.data.via == 'create'
+            && !exists(/databases/$(database)/documents/farms/$(request.resource.data.farmId))
+            && getAfter(/databases/$(database)/documents/farms/$(request.resource.data.farmId)).data.createdBy == uid)
+          ||
+          (request.resource.data.via == 'join'
+            && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.type == 'owner'
+            && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.farmId == request.resource.data.farmId)
+        );
+    }
+
+    // Code lookup: you can only read a code you already know (no listing).
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if willOwn(request.resource.data.farmId)
+        && request.resource.data.type in ['worker', 'owner']
+        && getAfter(/databases/$(database)/documents/farms/$(request.resource.data.farmId)/private/codes).data[request.resource.data.type] == code;
+    }
+
+    match /sessions/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if isAnon() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['farmId', 'phone', 'code', 'at'])
+        && exists(/databases/$(database)/documents/farms/$(request.resource.data.farmId)/logins/$(request.resource.data.phone))
+        && get(/databases/$(database)/documents/farms/$(request.resource.data.farmId)/private/codes).data.worker == request.resource.data.code;
+    }
+
+    match /farms/{farmId} {
+      allow read: if isOwner(farmId) || isWorker(farmId);
+      allow create: if isPw() && request.resource.data.createdBy == request.auth.uid
+        && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && willOwn(farmId);
+      allow update: if isOwner(farmId) && request.resource.data.createdBy == resource.data.createdBy;
+
+      // Farm codes: owners only.
+      match /private/{d} {
+        allow read: if isOwner(farmId);
+        allow create: if willOwn(farmId) && !exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      }
+      // Worker phone logins: managed by owners when they add or delete workers.
+      match /logins/{phone} {
+        allow read, write: if isOwner(farmId);
+      }
+      // Farm data. Only owners manage the worker list.
+      match /{col}/{docId} {
+        allow read: if col in ['plots', 'bills', 'workers', 'income', 'animals', 'milk', 'health', 'reports']
+          && (isOwner(farmId) || isWorker(farmId));
+        allow write: if (col in ['plots', 'bills', 'workers', 'income', 'animals', 'milk', 'health', 'reports'] && isOwner(farmId))
+          || (col in ['plots', 'bills', 'income', 'animals', 'milk', 'health', 'reports'] && isWorker(farmId));
+      }
     }
   }
 }

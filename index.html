@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <script src="firebase-config.js"></script>
-<script src="seed.js"></script>
 <script src="runtime.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Farm</title>
@@ -1294,7 +1293,10 @@ tbody tr{cursor:pointer}
       } catch (e) { F.saving = false; F.err = L('e_save') + (made ? ' (' + made + ')' : ''); renderSheet(); }
       return;
     } else {
+      const pk = window.farmPhoneKey ? window.farmPhoneKey(v.phone) : v.phone.trim();
       if (!v.name.trim()) F.err = L('e_name');
+      else if (!pk) F.err = ar() ? 'رقم الهاتف مطلوب. العامل يسجّل الدخول به.' : 'A phone number is required. The worker logs in with it.';
+      else if (S.workers.some((w) => w.id !== F.id && window.farmPhoneKey && window.farmPhoneKey(w.phone) === pk)) F.err = ar() ? 'هذا الرقم مسجّل لعامل آخر.' : 'This number already belongs to another worker.';
       else if (v.salary !== '' && !(Number(v.salary) >= 0)) F.err = L('e_num');
       else if (v.start && !DATE.test(v.start)) F.err = L('e_date');
       else F.err = null;
