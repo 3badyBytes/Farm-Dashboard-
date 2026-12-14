@@ -15,7 +15,8 @@
 @media (prefers-color-scheme:dark){:root{--bg:#1A1612;--panel:#241F19;--fg:#F1E8D8;--muted:#B3A48C;--line:#3B3228;--accent:#3FB36B;--accent-fg:#0E1F14;--gold:#D9AE62;--maroon:#D16A78;--warn:#E0A54A;--bad:#F07A6E;--ok:#3FB36B;--pop:#2A241D;--shadow:0 10px 30px rgba(0,0,0,.55)}}
 *{box-sizing:border-box}
 .agentcard h2{font-size:20px}
-.chat.big{max-height:none;min-height:260px;gap:10px;font-size:16.5px}
+.chat.big{height:min(58vh,560px);min-height:260px;max-height:none;overflow-y:auto;overscroll-behavior:contain;align-content:start;gap:10px;font-size:16.5px;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--bg)}
+.msg.saved{justify-self:center;max-width:100%;font-size:14.5px;color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:12px;padding:6px 12px}
 .chat.big .msg{max-width:94%;padding:10px 14px;line-height:1.6}
 .msg.hello{background:color-mix(in srgb,var(--gold) 12%,var(--panel));border-color:var(--gold)}
 .chatin.big{display:grid;gap:8px}
@@ -1901,13 +1902,19 @@ tbody tr{cursor:pointer}
       try { await applyOne(p); p.st = 'done'; } catch (e) { p.st = 'err'; p.err = e && e.message && !e.code ? e.message : L('e_save'); if (e && e.code === 'invalid_argument') S.canWrite = false; }
       renderChat();
     }
+    // Saved items leave the list; a short note stays in the conversation.
+    const saved = S.props.filter((x) => x.st === 'done');
+    if (saved.length) {
+      S.chat.push({ role: 'note', content: '✓ ' + (ar() ? 'تم الحفظ: ' : 'Saved: ') + saved.map((x) => x.summary).join(' · ') });
+      saved.forEach((x) => { x.st = 'removed'; });
+    }
     S.applying = false; renderChat();
   }
 
   function renderChat() {
     const c = $('chat'); if (!c) return; c.replaceChildren();
     if (!S.chat.length) c.append(el('div', 'msg a hello', L('agent_hello')));
-    S.chat.forEach((m) => { const b = el('div', 'msg ' + (m.role === 'user' ? 'u' : 'a'), m.content || (m.role === 'assistant' && S.chatBusy ? L('thinking') : '')); if (m.img) b.prepend(el('div', 'note', '📷 ' + L('photo_sent'))); c.append(b); });
+    S.chat.forEach((m) => { if (m.role === 'note') { c.append(el('div', 'msg saved', m.content)); return; } const b = el('div', 'msg ' + (m.role === 'user' ? 'u' : 'a'), m.content || (m.role === 'assistant' && S.chatBusy ? L('thinking') : '')); if (m.img) b.prepend(el('div', 'note', '📷 ' + L('photo_sent'))); c.append(b); });
     const pend = S.props.filter((p) => p.st !== 'removed');
     if (pend.length) {
       const box = el('div', 'plan');
@@ -1936,7 +1943,7 @@ tbody tr{cursor:pointer}
     S.chat.push({ role: 'user', content: text.trim() || L('see_photo'), img: !!img });
     const ans = { role: 'assistant', content: '' }; S.chat.push(ans);
     S.chatBusy = true; $('chatsend').disabled = true; renderChat();
-    const msgs = S.chat.slice(0, -1).filter((m) => m.content).map((m) => ({ role: m.role, content: m.content }));
+    const msgs = S.chat.slice(0, -1).filter((m) => m.content && m.role !== 'note').map((m) => ({ role: m.role, content: m.content }));
     msgs[msgs.length - 1] = { role: 'user', content: farmContext() + '\n\nThe person says: ' + msgs[msgs.length - 1].content };
     try {
       const opts = { cache: false, modelTier: 'default', tools: AGENT_TOOLS, onText: ({ text }) => { ans.content = text; renderChat(); } };
