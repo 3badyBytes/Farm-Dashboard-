@@ -1802,7 +1802,7 @@ tbody tr{cursor:pointer}
     const health = S.health.filter((h) => !h.closed).slice(0, 40).map((h) => ({ id: h.id, for: targetName(h.target), type: h.htype, name: h.hname, date: h.date, next_due: h.next_due }));
     const income = S.income.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20).map((i) => ({ source: i.source, amount: i.amount, date: i.date, plot: i.plot, notes: i.notes }));
     return [
-      'You are the record keeper and helper for a family farm called الضاحيه in Ras Al Khaimah, UAE. ' + CLIMATE,
+      'You are the record keeper and helper for a family farm called ' + (window.FARM_NAME || 'الضاحيه') + ' in Ras Al Khaimah, UAE. ' + CLIMATE,
       'Today is ' + todayStr() + ' (Asia/Dubai). "أمس" means yesterday.',
       'The person (often an older farmer) tells you, in their own words, what happened. Your job is to turn EVERYTHING they mention into records by calling the tools, one call per item, so they never have to type numbers into forms:',
       '- money received from selling crops, dates or animals → add_income (the farm does NOT sell milk or eggs; never record milk or egg income).',
@@ -1842,8 +1842,8 @@ tbody tr{cursor:pointer}
       (i) => { if (!S.bills.some((b) => b.id === i.bill_id)) return 'unknown bill_id'; addProp('pay_bill', '🧾', i.summary, i); }),
     T('pay_salary', 'Mark a worker\'s monthly salary as paid.', { worker_id: { type: 'string' }, month: { type: 'string', description: 'YYYY-MM, default current month' }, paid_on: D }, ['worker_id'],
       (i) => { if (!S.workers.some((w) => w.id === i.worker_id)) return 'unknown worker_id'; addProp('pay_salary', '👷', i.summary, i); }),
-    T('add_worker', 'Add a new worker.', { name: { type: 'string' }, role: { type: 'string' }, phone: { type: 'string' }, salary: { type: 'number' }, start: D }, ['name'],
-      (i) => { addProp('worker', '👷', i.summary, i); }),
+    T('add_worker', 'Add a new worker. A phone number is required because workers sign in with it: if the person did not give one, ask for it before calling this.', { name: { type: 'string' }, role: { type: 'string' }, phone: { type: 'string', description: 'the worker\'s mobile number' }, salary: { type: 'number' }, start: D }, ['name', 'phone'],
+      (i) => { if (!window.farmPhoneKey || !window.farmPhoneKey(i.phone)) return 'ask the user for the worker\'s phone number'; if (S.workers.some((w) => window.farmPhoneKey(w.phone) === window.farmPhoneKey(i.phone))) return 'this phone number already belongs to another worker; ask the user'; addProp('worker', '👷', i.summary, i); }),
     T('log_production', 'Log milk (litres, morning/evening) and/or eggs collected on a day.', { date: D, milk_am: { type: 'number' }, milk_pm: { type: 'number' }, milk_total: { type: 'number', description: 'use if they gave one total for the day' }, eggs: { type: 'number' } }, [],
       (i) => { if (![i.milk_am, i.milk_pm, i.milk_total, i.eggs].some(nz)) return 'nothing to log'; addProp('production', nz(i.eggs) && ![i.milk_am, i.milk_pm, i.milk_total].some(nz) ? '🥚' : '🥛', i.summary, i); }),
     T('add_animals', 'Add animals born or bought.', { species: { type: 'string', enum: SPECIES.map((s) => s[0]) }, count: { type: 'number' }, sex: { type: 'string', enum: ['m', 'f'], description: 'required except chickens' }, breed: { type: 'string' }, birth: D, name: { type: 'string' }, tag: { type: 'string', description: 'only if they gave a tag number' }, mother: { type: 'string' }, price_paid: { type: 'number', description: 'AED if bought; recorded as an expense' } }, ['species', 'count'],

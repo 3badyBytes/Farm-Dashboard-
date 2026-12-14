@@ -7,3 +7,5 @@ window.FARM_FIREBASE = {
   messagingSenderId: "456629223106",
   appId: "1:456629223106:web:2748ecb4645ec3498ec55b"
 };
+// Address of the farm's Claude server (Cloudflare Worker). Empty = assistant hidden.
+window.FARM_AI_URL = "";
