@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script src="firebase-config.js?v=f8c5af06"></script>
-<script src="runtime.js?v=f8c5af06"></script>
+<script src="firebase-config.js?v=4100f549"></script>
+<script src="runtime.js?v=4100f549"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Farm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1794,6 +1794,8 @@ tbody tr{cursor:pointer}
   // ---------- assistant (المساعد): tells it the day, it prepares every record ----------
   S.props = []; S.chatImg = null;
   const nz = (x) => x !== undefined && x !== null && x !== '';
+  // The language button next to the mic decides the reply language (ar / ur / en).
+  const replyLang = () => (window.farmVoiceLang ? window.farmVoiceLang() : (ar() ? 'ar' : 'en'));
   function farmContext() {
     const plots = S.rows.filter((r) => r.type !== 'border').map((r) => ({ id: r.plot, type: r.type, status: r.status, crop: r.crop, planted: r.planted, harvest: r.harvest, expected_cost: r.expected_cost, expected_revenue: r.expected_revenue, sample: r.sample === true }));
     const unpaid = S.bills.filter((b) => b.status !== 'paid').map((b) => ({ id: b.id, title: b.title, category: b.category, amount: b.amount, date: b.date, due: b.due }));
@@ -1816,9 +1818,9 @@ tbody tr{cursor:pointer}
       '- vaccine, deworming, vet visit or treatment → add_health.',
       '- planting, harvesting or clearing a plot (أرض) → update_plot.',
       'If an amount, a name or which animal/plot is unclear, ask ONE short question instead of guessing. Never invent amounts.',
-      'Nothing is saved until the person presses the big Save button, so never say it is saved. After calling tools, reply with a very short list of what you prepared and end with: ' + (ar() ? '«راجع القائمة تحت واضغط ✓ حفظ الكل».' : '"Check the list below and press ✓ Save all."'),
+      'Nothing is saved until the person presses the big Save button, so never say it is saved. After calling tools, reply with a very short list of what you prepared and end with: ' + ({ ar: '«راجع القائمة تحت واضغط ✓ حفظ الكل».', ur: '«نیچے فہرست دیکھیں اور ✓ سب محفوظ کریں دبائیں».', en: '"Check the list below and press ✓ Save all."' }[replyLang()]),
       'They may also just ask questions about the farm: answer briefly and simply.',
-      'If the person writes in Urdu, reply in simple Urdu (and write the summaries in Urdu). ' + (ar() ? 'Otherwise reply in simple Gulf/UAE Arabic with Western digits unless they write in English. Call sheep خرفان (never غنم), goats ماعز, a plot أرض (e.g. الأرض 7), never قطعة. Use درهم.' : 'Otherwise reply in simple English. Use AED.'),
+      (replyLang() === 'ur' ? 'Reply in simple Urdu (Urdu script) with Western digits, and write every summary in Urdu. Use درہم for money.' : replyLang() === 'en' ? 'Reply in simple English, and write every summary in English. Use AED.' : 'Reply in simple Gulf/UAE Arabic with Western digits, and write every summary in Arabic. Call sheep خرفان (never غنم), goats ماعز, a plot أرض (e.g. الأرض 7), never قطعة. Use درهم.'),
       'Farm plots (أراضي): ' + JSON.stringify(plots),
       'Unpaid bills: ' + JSON.stringify(unpaid),
       'Recently paid bills: ' + JSON.stringify(recentPaid),
@@ -1945,7 +1947,7 @@ tbody tr{cursor:pointer}
     const ans = { role: 'assistant', content: '' }; S.chat.push(ans);
     S.chatBusy = true; $('chatsend').disabled = true; renderChat();
     const msgs = S.chat.slice(0, -1).filter((m) => m.content && m.role !== 'note').map((m) => ({ role: m.role, content: m.content }));
-    msgs[msgs.length - 1] = { role: 'user', content: farmContext() + '\n\nThe person says: ' + msgs[msgs.length - 1].content };
+    msgs[msgs.length - 1] = { role: 'user', content: farmContext() + '\n\nThe person says: ' + msgs[msgs.length - 1].content + '\n\n(Reply in ' + { ar: 'Arabic', ur: 'Urdu', en: 'English' }[replyLang()] + ' only, whatever language earlier messages used.)' };
     try {
       const opts = { cache: false, modelTier: 'default', tools: AGENT_TOOLS, onText: ({ text }) => { ans.content = text; renderChat(); } };
       if (img && S.imagesOk) opts.images = [await shrink(img)];
