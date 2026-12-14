@@ -8,4 +8,4 @@ window.FARM_FIREBASE = {
   appId: "1:456629223106:web:2748ecb4645ec3498ec55b"
 };
 // Address of the farm's Claude server (Cloudflare Worker). Empty = assistant hidden.
-window.FARM_AI_URL = "";
+window.FARM_AI_URL = "https://farm-ai.3boduae500.workers.dev";

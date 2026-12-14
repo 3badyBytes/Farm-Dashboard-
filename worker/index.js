@@ -56,11 +56,12 @@ async function farmOf(token, claims, env) {
 
 export default {
   async fetch(req, env) {
+    const KEY = env.ANTHROPIC_API_KEY || env['ANTHROPIC-KEY'];
     const h = cors(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     const url = new URL(req.url);
     if (req.method !== 'POST' || url.pathname !== '/v1/messages') return apiErr(404, 'not_found_error', 'Not found', h);
-    if (!env.ANTHROPIC_API_KEY) return apiErr(500, 'api_error', 'The farm server has no Claude API key yet.', h);
+    if (!KEY) return apiErr(500, 'api_error', 'The farm server has no Claude API key yet.', h);
 
     // 1. Who is calling?
     const token = req.headers.get('x-farm-token') || '';
@@ -98,7 +99,7 @@ export default {
       method: 'POST',
       headers: Object.assign({
         'content-type': 'application/json',
-        'x-api-key': env.ANTHROPIC_API_KEY,
+        'x-api-key': KEY,
         'anthropic-version': req.headers.get('anthropic-version') || '2026-10-21'
       }, betas.length ? { 'anthropic-beta': betas.join(',') } : {}),
       body: JSON.stringify(body)
