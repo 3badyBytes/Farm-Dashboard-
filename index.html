@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script src="firebase-config.js?v=152d7091"></script>
-<script src="runtime.js?v=152d7091"></script>
+<script src="firebase-config.js?v=f8c5af06"></script>
+<script src="runtime.js?v=f8c5af06"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Farm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#1A1612;--panel:#241F19;--fg:#F1E8D8;--muted:#B3A48C;--line:#3B3228;--accent:#3FB36B;--accent-fg:#0E1F14;--gold:#D9AE62;--maroon:#D16A78;--warn:#E0A54A;--bad:#F07A6E;--ok:#3FB36B;--pop:#2A241D;--shadow:0 10px 30px rgba(0,0,0,.55)}}
 *{box-sizing:border-box}
 .agentcard h2{font-size:20px}
-.chat.big{height:min(58vh,560px);min-height:260px;max-height:none;overflow-y:auto;overscroll-behavior:contain;align-content:start;gap:10px;font-size:16.5px;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--bg)}
+.chat.big{height:min(58vh,560px);min-height:260px;max-height:none;overflow-y:auto;align-content:start;gap:10px;font-size:16.5px;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--bg)}
 .msg.saved{justify-self:center;max-width:100%;font-size:14.5px;color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:12px;padding:6px 12px}
 .chat.big .msg{max-width:94%;padding:10px 14px;line-height:1.6}
 .msg.hello{background:color-mix(in srgb,var(--gold) 12%,var(--panel));border-color:var(--gold)}
@@ -23,6 +23,7 @@
 .chatin.big textarea{font-size:17px;min-height:96px}
 .chatbtns{display:flex;gap:8px;align-items:stretch}
 .chatbtns .btn.main{flex:1}
+.btn.vlang{min-width:58px;font-size:15px;font-weight:700;padding:6px 8px}
 .btn.mic{font-size:28px;min-width:72px;min-height:58px;border-width:2px;border-color:var(--accent)}
 .btn.mic.on{animation:micpulse 1.2s ease-in-out infinite}
 @keyframes micpulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--bad) 25%,transparent)}}
@@ -1817,7 +1818,7 @@ tbody tr{cursor:pointer}
       'If an amount, a name or which animal/plot is unclear, ask ONE short question instead of guessing. Never invent amounts.',
       'Nothing is saved until the person presses the big Save button, so never say it is saved. After calling tools, reply with a very short list of what you prepared and end with: ' + (ar() ? '«راجع القائمة تحت واضغط ✓ حفظ الكل».' : '"Check the list below and press ✓ Save all."'),
       'They may also just ask questions about the farm: answer briefly and simply.',
-      ar() ? 'Reply in simple Gulf/UAE Arabic with Western digits unless they write in English. Call sheep خرفان (never غنم), goats ماعز, a plot أرض (e.g. الأرض 7), never قطعة. Use درهم.' : 'Reply in simple English. Use AED.',
+      'If the person writes in Urdu, reply in simple Urdu (and write the summaries in Urdu). ' + (ar() ? 'Otherwise reply in simple Gulf/UAE Arabic with Western digits unless they write in English. Call sheep خرفان (never غنم), goats ماعز, a plot أرض (e.g. الأرض 7), never قطعة. Use درهم.' : 'Otherwise reply in simple English. Use AED.'),
       'Farm plots (أراضي): ' + JSON.stringify(plots),
       'Unpaid bills: ' + JSON.stringify(unpaid),
       'Recently paid bills: ' + JSON.stringify(recentPaid),

@@ -91,7 +91,7 @@ async function transcribe(req, env, h) {
   let bin = ''; const bytes = new Uint8Array(buf);
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   const input = { audio: btoa(bin), vad_filter: true };
-  if (q.get('lang') === 'ar' || q.get('lang') === 'en') input.language = q.get('lang');
+  if (['ar', 'ur', 'en'].includes(q.get('lang'))) input.language = q.get('lang');
   if (q.get('prompt')) input.initial_prompt = q.get('prompt').slice(0, 600);
   try {
     const out = await env.AI.run(env.STT_MODEL || '@cf/openai/whisper-large-v3-turbo', input);
