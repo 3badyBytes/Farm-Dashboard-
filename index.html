@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script src="firebase-config.js?v=4100f549"></script>
-<script src="runtime.js?v=4100f549"></script>
+<script src="firebase-config.js?v=0d651b5d"></script>
+<script src="runtime.js?v=0d651b5d"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Farm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +32,22 @@
 #photobtn{font-size:22px;min-width:58px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 #photobtn[hidden]{display:none!important}
 .imgchip{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+body.worker-mode nav.tabs,body.worker-mode #takeaway,body.worker-mode #chips,body.worker-mode section.tab:not(#tab-agent){display:none!important}
+.wlog{display:grid;gap:10px}
+.wlog .days{display:flex;gap:6px;flex-wrap:wrap}
+.wlog .who{font-weight:700;font-size:16px;margin-top:6px}
+.wlog .entry{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:6px;background:var(--bg)}
+.wlog .etime{font-size:13px;color:var(--muted)}
+.wlog .etext{font-size:16.5px;line-height:1.6;white-space:pre-wrap}
+.wlog .orig{font-size:14px;color:var(--muted);line-height:1.5;white-space:pre-wrap;border-inline-start:3px solid var(--line);padding-inline-start:8px}
+.wlog .planrow{grid-template-columns:32px 1fr auto;padding:6px 2px}
+.wlog .rv{display:flex;gap:6px}
+.wlog .rv .btn{min-width:48px;font-size:20px;padding:6px 10px}
+.wlog .rv .ok{color:var(--ok);border-color:var(--ok)}
+.wlog .rv .no{color:var(--bad,#b3261e);border-color:var(--bad,#b3261e)}
+.wlog .stx{font-weight:700;font-size:14px;white-space:nowrap}
+.wlog .stx.ok{color:var(--ok)}.wlog .stx.no{color:var(--bad,#b3261e)}.wlog .stx.wait{color:var(--muted)}
+.wcount{display:inline-block;margin-inline-start:8px;background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:1px 10px;font-size:14px;vertical-align:middle}
 .plan{border:2px solid var(--accent);border-radius:16px;padding:12px;background:var(--panel);display:grid;gap:6px}
 .plantitle{font-weight:700;font-size:16px}
 .planrow{display:grid;grid-template-columns:32px 1fr auto auto;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
@@ -253,6 +269,10 @@ tbody tr{cursor:pointer}
   </nav>
 
   <section class="tab" id="tab-overview" data-tab="overview" role="tabpanel">
+    <section class="card" id="wlogcard" hidden>
+      <h2><span id="wlogtitle">📒 سجل العمال</span><span class="wcount" id="wlogcount" hidden></span></h2>
+      <div class="wlog" id="wlog"></div>
+    </section>
     <div class="kpis">
       <div class="card"><div class="kl" data-i18n="k_planted">الأراضي المزروعة</div><div class="kv" id="k-planted">—</div><div class="ks" id="k-planted-sub">—</div></div>
       <div class="card"><div class="kl" data-i18n="k_bare">الأراضي الفارغة</div><div class="kv" id="k-bare">—</div><div class="ks" data-i18n="k_bare_sub">جاهزة للزراعة</div></div>
@@ -398,6 +418,10 @@ tbody tr{cursor:pointer}
       </form>
       <p class="note mic-fallback" id="mic-hint" hidden data-i18n="mic_hint">للكلام بدل الكتابة: اضغط زر الميكروفون 🎤 في لوحة مفاتيح الهاتف.</p>
       <p class="err" id="chaterr" hidden></p>
+    </section>
+    <section class="card" id="mylog" hidden>
+      <h2 id="mylogtitle"></h2>
+      <div class="wlog" id="mylist"></div>
     </section>
   </section>
 
@@ -669,6 +693,7 @@ tbody tr{cursor:pointer}
   S.tab = 'overview';
   function showTab(name, keepHash) {
     if (!TABS.includes(name)) name = 'overview';
+    if (S.worker) name = 'agent';
     S.tab = name;
     document.querySelectorAll('.tabbtn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
     if (S.tab !== name || !keepHash) { try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {} }
@@ -1833,6 +1858,37 @@ tbody tr{cursor:pointer}
     ].join('\n');
   }
 
+  // Text for the worker screens, in the language chosen on the voice button (Urdu by default).
+  const wl = (u, a, e) => ({ ur: u, ar: a, en: e }[replyLang()] || a);
+  function workerContext() {
+    const me = window.FARM_ME || {};
+    const plots = S.rows.filter((r) => r.type !== 'border').map((r) => ({ id: r.plot, status: r.status, crop: r.crop, planted: r.planted, harvest: r.harvest }));
+    const animals = S.animals.slice(0, 200).filter((a) => (a.astatus || 'active') === 'active').map((a) => ({ id: a.id, species: a.species, tag: a.tag, name: a.name, sex: a.sex, head_count: hc(a) }));
+    const prod = S.milk.filter((m) => m.id >= new Date(todayUTC() - 7 * 864e5).toISOString().slice(0, 10)).map((m) => [m.id, m.am, m.pm, m.eggs]);
+    const health = S.health.filter((h) => !h.closed).slice(0, 40).map((h) => ({ id: h.id, for: targetName(h.target), type: h.htype, name: h.hname, date: h.date, next_due: h.next_due }));
+    return [
+      'You are the helper for the workers of a family farm called ' + (window.FARM_NAME || 'الضاحيه') + ' in Ras Al Khaimah, UAE. ' + CLIMATE,
+      'Today is ' + todayStr() + ' (Asia/Dubai).',
+      'The person talking to you is a farm worker' + (me.name ? ' named ' + me.name : '') + ', usually from Pakistan, speaking Urdu, Punjabi-flavoured Urdu, Hindi or simple Arabic. They tell you what work they did and what happened. Turn each thing into a record by calling the tools, one call per item:',
+      '- milk litres or eggs collected → log_production.',
+      '- animals born or bought → add_animals (sex is required for sheep, cows, goats and camels: if they did not say male or female, ask). Chickens are one flock with a count.',
+      '- an animal sold, slaughtered or died, a new weight, or a flock count change → update_animal.',
+      '- vaccine, deworming, vet visit or treatment → add_health.',
+      '- planting, harvesting or clearing a plot (أرض / زمین) → update_plot.',
+      '- something they bought or paid for the farm (fuel, feed, seeds, repairs...) → add_bill; money they received from a sale → add_income.',
+      'For every tool call write "summary" in the reply language and "summary_ar" in Gulf Arabic for the owner.',
+      'ALSO call log_message once for every message that reports anything about the farm (work done, problems, sick animals, things needed, records), with a clear and complete Gulf Arabic translation of what the worker said in THIS message, adding any context from earlier messages that the owner needs to understand it. Skip log_message only for greetings or pure questions.',
+      'Nothing goes into the farm records directly: everything is sent to the farm owner, who approves each item. Never say it is saved; after calling tools, reply with a very short list and end with: ' + ({ ar: '«أرسلتها للمالك ليوافق عليها».', ur: '«یہ مالک کو منظوری کے لیے بھیج دیا گیا ہے۔»', en: '"Sent to the owner for approval."' }[replyLang()]),
+      'If an amount, which animal or which plot is unclear, ask ONE short question instead of guessing. Never invent numbers. The worker cannot see or change money, salaries or the worker list: if they ask about those, tell them to ask the owner (still log what they said).',
+      (replyLang() === 'ur' ? 'Reply in simple Urdu (Urdu script) with Western digits. Use درہم for money.' : replyLang() === 'en' ? 'Reply in simple English. Use AED.' : 'Reply in simple Gulf Arabic with Western digits. Call sheep خرفان, goats ماعز, a plot أرض. Use درهم.'),
+      'Farm plots: ' + JSON.stringify(plots),
+      'Animals: ' + JSON.stringify(animals),
+      'Milk/eggs last 7 days [date, morning L, evening L, eggs]: ' + JSON.stringify(prod),
+      'Open health records: ' + JSON.stringify(health),
+      'Already sent to the owner in this conversation (do not send them again): ' + JSON.stringify(S.sentSums || [])
+    ].join('\n');
+  }
+
   const D = { type: 'string', description: 'YYYY-MM-DD' };
   const T = (name, description, properties, required, make) => ({ name, description, inputSchema: { type: 'object', properties: Object.assign({ summary: { type: 'string', description: 'One short sentence in the reply language describing this record, e.g. "دفع فاتورة الكهرباء 1,800 درهم"' } }, properties), required: ['summary'].concat(required) },
     execute(input) { const err = make(input); if (err) throw new Error(err); return { ok: true, prepared: true, saved: false }; } });
@@ -1859,6 +1915,18 @@ tbody tr{cursor:pointer}
     T('update_plot', 'Planting, harvest date, crop change, or clearing a plot.', { plot: { type: 'string' }, status: { type: 'string', enum: ['planted', 'bare'] }, crop: { type: 'string' }, icon: { type: 'string', description: 'One of: ' + ICONS.map((x) => x[0]).join(' ') }, planted: D, harvest: { type: 'string', description: 'YYYY-MM-DD expected harvest' }, seeds_used: { type: 'number' }, expected_cost: { type: 'number' }, expected_revenue: { type: 'number' }, notes: { type: 'string' } }, ['plot'],
       (i) => { if (!S.rows.some((r) => r.plot === String(i.plot))) return 'unknown plot id'; addProp('plot', '🌱', i.summary, i); })
   ];
+
+  // Workers get the record tools that make sense for them, each also giving an Arabic summary for the owner,
+  // plus log_message, which carries the Arabic translation of what they said.
+  const WORKER_KINDS = ['add_income', 'add_bill', 'log_production', 'add_animals', 'update_animal', 'add_health', 'update_plot'];
+  const WORKER_TOOLS = AGENT_TOOLS.filter((t) => WORKER_KINDS.includes(t.name)).map((t) => Object.assign({}, t, { inputSchema: Object.assign({}, t.inputSchema, {
+    properties: Object.assign({ summary_ar: { type: 'string', description: 'The same summary in Gulf Arabic, for the farm owner' } }, t.inputSchema.properties),
+    required: t.inputSchema.required.concat(['summary_ar']) }) })).concat([{
+    name: 'log_message',
+    description: 'Write this message into the worker\'s daily log for the owner: a clear, complete Gulf Arabic translation of what the worker said in this message.',
+    inputSchema: { type: 'object', properties: { arabic: { type: 'string' } }, required: ['arabic'] },
+    execute(i) { S.turnAr = String(i.arabic || '').slice(0, 4000); return { ok: true, logged: true }; }
+  }]);
 
   const dOr = (d) => (d && DATE.test(d) ? d : todayStr());
   async function applyOne(p) {
@@ -1916,7 +1984,7 @@ tbody tr{cursor:pointer}
 
   function renderChat() {
     const c = $('chat'); if (!c) return; c.replaceChildren();
-    if (!S.chat.length) c.append(el('div', 'msg a hello', L('agent_hello')));
+    if (!S.chat.length) c.append(el('div', 'msg a hello', S.worker ? wl('السلام علیکم 👋 مجھے بتائیں آج فارم پر کیا کام کیا اور کیا ہوا۔ میں لکھ کر مالک کو بھیج دوں گا۔\nمثال: «آج صبح 12 لیٹر دودھ نکلا، 3 بکریوں کو کیڑوں کی دوا دی، زمین 7 میں ٹماٹر لگائے»', 'مرحباً 👋 قل لي ماذا عملت اليوم في المزرعة وماذا حدث، وأنا أكتبه وأرسله للمالك.\nمثال: «الحليب الصبح 12 لتر، عطيت 3 ماعز دواء الديدان، زرعت طماطم في الأرض 7»', 'Hi 👋 Tell me what work you did on the farm today and what happened. I\'ll write it down and send it to the owner.\nFor example: "12 litres of milk this morning, dewormed 3 goats, planted tomatoes in plot 7"') : L('agent_hello')));
     S.chat.forEach((m) => { if (m.role === 'note') { c.append(el('div', 'msg saved', m.content)); return; } const b = el('div', 'msg ' + (m.role === 'user' ? 'u' : 'a'), m.content || (m.role === 'assistant' && S.chatBusy ? L('thinking') : '')); if (m.img) b.prepend(el('div', 'note', '📷 ' + L('photo_sent'))); c.append(b); });
     const pend = S.props.filter((p) => p.st !== 'removed');
     if (pend.length) {
@@ -1931,7 +1999,7 @@ tbody tr{cursor:pointer}
         box.append(r);
       });
       const todo = pend.filter((p) => p.st === 'pending' || p.st === 'err').length;
-      if (todo) { const sv = el('button', 'btn main huge', S.applying ? L('saving') : L('save_all', todo)); sv.type = 'button'; sv.disabled = S.applying || S.canWrite === false; sv.addEventListener('click', applyAll); box.append(sv); }
+      if (todo && !S.worker) { const sv = el('button', 'btn main huge', S.applying ? L('saving') : L('save_all', todo)); sv.type = 'button'; sv.disabled = S.applying || S.canWrite === false; sv.addEventListener('click', applyAll); box.append(sv); }
       else if (pend.every((p) => p.st === 'done')) box.append(el('div', 'plandone', L('all_saved')));
       c.append(box);
     }
@@ -1947,12 +2015,14 @@ tbody tr{cursor:pointer}
     const ans = { role: 'assistant', content: '' }; S.chat.push(ans);
     S.chatBusy = true; $('chatsend').disabled = true; renderChat();
     const msgs = S.chat.slice(0, -1).filter((m) => m.content && m.role !== 'note').map((m) => ({ role: m.role, content: m.content }));
-    msgs[msgs.length - 1] = { role: 'user', content: farmContext() + '\n\nThe person says: ' + msgs[msgs.length - 1].content + '\n\n(Reply in ' + { ar: 'Arabic', ur: 'Urdu', en: 'English' }[replyLang()] + ' only, whatever language earlier messages used.)' };
+    const said = msgs[msgs.length - 1].content; S.turnAr = null;
+    msgs[msgs.length - 1] = { role: 'user', content: (S.worker ? workerContext() : farmContext()) + '\n\nThe person says: ' + msgs[msgs.length - 1].content + '\n\n(Reply in ' + { ar: 'Arabic', ur: 'Urdu', en: 'English' }[replyLang()] + ' only, whatever language earlier messages used.)' };
     try {
-      const opts = { cache: false, modelTier: 'default', tools: AGENT_TOOLS, onText: ({ text }) => { ans.content = text; renderChat(); } };
+      const opts = { cache: false, modelTier: 'default', tools: S.worker ? WORKER_TOOLS : AGENT_TOOLS, onText: ({ text }) => { ans.content = text; renderChat(); } };
       if (img && S.imagesOk) opts.images = [await shrink(img)];
       const r = await S.sample(msgs, opts);
       ans.content = (r && r.text) || ans.content || L('done_txt');
+      if (S.worker) sendLog(said);
     } catch (e) {
       S.chat.pop();
       $('chaterr').textContent = e && e.code === 'rate_limited' ? L('chat_busy') : L('chat_fail');
@@ -1961,6 +2031,99 @@ tbody tr{cursor:pointer}
     }
     S.chatBusy = false; $('chatsend').disabled = false; renderChat();
   }
+  // A worker's message (and what the assistant understood from it) goes into their daily log for the owner.
+  function sendLog(said) {
+    const items = S.props.filter((p) => p.st === 'pending');
+    if (!items.length && !S.turnAr) return;
+    const me = window.FARM_ME || {};
+    items.forEach((p) => { p.st = 'removed'; });
+    S.sentSums = (S.sentSums || []).concat(items.map((p) => p.summary));
+    const entry = { date: todayStr(), at: new Date().toISOString(), uid: me.uid, phone: me.phone, name: me.name || '', lang: replyLang(), text: String(said || '').slice(0, 4000), text_ar: S.turnAr || null,
+      items: items.slice(0, 40).map((p) => ({ id: p.id, kind: p.kind, icon: p.icon, summary: p.summary, summary_ar: (p.data && p.data.summary_ar) || p.summary, data: p.data })) };
+    S.chat.push({ role: 'note', content: '📤 ' + wl('مالک کو بھیج دیا', 'أُرسل للمالك', 'Sent to the owner') + (items.length ? ': ' + items.map((p) => p.summary).join(' · ') : '') });
+    S.db.collection('data/farm/logs').doc().set(entry).catch(() => { $('chaterr').textContent = wl('بھیجا نہیں جا سکا۔ دوبارہ کوشش کریں۔', 'تعذّر الإرسال. حاول مرة أخرى.', 'Could not send. Please try again.'); $('chaterr').hidden = false; });
+  }
+
+  // ---------- workers' logs ----------
+  S.logs = []; S.logDay = null; S.reviewing = new Set(); S.reviewErr = {};
+  const logTime = (l) => { try { return new Date(l.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' }); } catch (e) { return ''; } };
+  const itemState = (l, it) => (l.review || {})[it.id] || 'wait';
+  const pendingIn = (l) => (l.items || []).filter((it) => itemState(l, it) === 'wait').length;
+  const dayLabel = (d) => (d === todayStr() ? (ar() ? 'اليوم' : 'Today') : d === new Date(Date.now() - 864e5).toISOString().slice(0, 10) ? (ar() ? 'أمس' : 'Yesterday') : fmtDate(d));
+  async function reviewItem(l, it, ok) {
+    const key = l.id + '/' + it.id; if (S.reviewing.has(key)) return;
+    S.reviewing.add(key); delete S.reviewErr[key]; renderWLog();
+    try {
+      if (ok) await applyOne({ kind: it.kind, data: it.data || {} });
+      await S.db.doc('data/farm/logs/' + l.id).set({ review: { [it.id]: ok ? 'ok' : 'no' } }, { merge: true });
+    } catch (e) { S.reviewErr[key] = e && e.message && !e.code ? e.message : L('e_save'); }
+    S.reviewing.delete(key); renderWLog();
+  }
+  function renderWLog() {
+    const box = $('wlog'); if (!box || S.worker) return;
+    $('wlogcard').hidden = !S.logs.length;
+    $('wlogtitle').textContent = '📒 ' + (ar() ? 'سجل العمال' : 'Workers\' log');
+    const pend = S.logs.reduce((n, l) => n + pendingIn(l), 0);
+    $('wlogcount').hidden = !pend; $('wlogcount').textContent = pend + ' ' + (ar() ? 'بانتظارك' : 'to review');
+    const days = [...new Set(S.logs.map((l) => l.date))].sort().reverse();
+    if (!S.logDay || !days.includes(S.logDay)) S.logDay = days.find((d) => S.logs.some((l) => l.date === d && pendingIn(l))) || days[0];
+    box.replaceChildren();
+    const chips = el('div', 'days');
+    days.slice(0, 10).forEach((d) => {
+      const n = S.logs.filter((l) => l.date === d).reduce((k, l) => k + pendingIn(l), 0);
+      const c = el('button', 'chip', dayLabel(d) + (n ? ' • ' + n : '')); c.type = 'button'; c.setAttribute('aria-pressed', String(d === S.logDay));
+      c.addEventListener('click', () => { S.logDay = d; renderWLog(); }); chips.append(c);
+    });
+    box.append(chips);
+    const today = S.logs.filter((l) => l.date === S.logDay).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    const byWho = new Map(); today.forEach((l) => { const k = l.phone || l.uid; if (!byWho.has(k)) byWho.set(k, []); byWho.get(k).push(l); });
+    byWho.forEach((ls) => {
+      box.append(el('div', 'who', '👷 ' + (ls[0].name || ls[0].phone || '')));
+      ls.forEach((l) => {
+        const e = el('div', 'entry');
+        e.append(el('div', 'etime', logTime(l)));
+        const main = l.text_ar || l.text; const t = el('div', 'etext', main); t.dir = 'auto'; e.append(t);
+        if (l.text && l.text !== main) { const o = el('div', 'orig', l.text); o.dir = 'auto'; e.append(o); }
+        (l.items || []).forEach((it) => {
+          const key = l.id + '/' + it.id, st = itemState(l, it);
+          const r = el('div', 'planrow');
+          const tx = el('div', 'plantext'); tx.append(el('div', '', ar() ? it.summary_ar || it.summary : it.summary_ar || it.summary)); if (S.reviewErr[key]) tx.append(el('div', 'err', S.reviewErr[key]));
+          r.append(el('div', 'ic', it.icon || '•'), tx);
+          if (st === 'wait') {
+            const rv = el('div', 'rv'); const busy = S.reviewing.has(key);
+            const ok = el('button', 'btn ok', busy ? '…' : '✓'); ok.type = 'button'; ok.disabled = busy; ok.setAttribute('aria-label', ar() ? 'موافقة وحفظ' : 'Approve and save'); ok.addEventListener('click', () => reviewItem(l, it, true));
+            const no = el('button', 'btn no', '✗'); no.type = 'button'; no.disabled = busy; no.setAttribute('aria-label', ar() ? 'رفض' : 'Reject'); no.addEventListener('click', () => reviewItem(l, it, false));
+            rv.append(ok, no); r.append(rv);
+          } else r.append(el('div', 'stx ' + st, st === 'ok' ? (ar() ? '✓ تم الحفظ' : '✓ Saved') : (ar() ? '✗ مرفوض' : '✗ Rejected')));
+          e.append(r);
+        });
+        box.append(e);
+      });
+    });
+  }
+  // The worker's own log for today, with what the owner decided.
+  function renderMyLog() {
+    const box = $('mylist'); if (!box || !S.worker) return;
+    $('mylog').hidden = false;
+    $('mylogtitle').textContent = '📒 ' + wl('آج کا میرا لاگ', 'سجلي اليوم', 'My log today');
+    box.replaceChildren();
+    const ls = S.logs.slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    if (!ls.length) { box.append(el('p', 'note', wl('ابھی کچھ نہیں۔ اوپر بول کر بتائیں۔', 'لا شيء بعد. تكلّم مع المساعد بالأعلى.', 'Nothing yet. Talk to the assistant above.'))); return; }
+    ls.forEach((l) => {
+      const e = el('div', 'entry');
+      e.append(el('div', 'etime', logTime(l)));
+      const t = el('div', 'etext', l.text); t.dir = 'auto'; e.append(t);
+      (l.items || []).forEach((it) => {
+        const st = itemState(l, it); const r = el('div', 'planrow');
+        r.append(el('div', 'ic', it.icon || '•'), el('div', 'plantext', it.summary),
+          el('div', 'stx ' + st, st === 'ok' ? '✓ ' + wl('منظور', 'تمت الموافقة', 'Approved') : st === 'no' ? '✗ ' + wl('رد', 'مرفوض', 'Rejected') : '⏳ ' + wl('مالک کے پاس', 'عند المالك', 'With the owner')));
+        e.append(r);
+      });
+      box.append(e);
+    });
+  }
+  window.addEventListener('farm-voicelang', () => { renderChat(); renderMyLog(); setAIAvailability(); });
+
   function renderImgChip() { const c = $('imgchip'); if (!c) return; c.hidden = !S.chatImg; c.firstChild.textContent = S.chatImg ? '📷 ' + S.chatImg.name + ' ' : ''; }
 
   $('chatform').addEventListener('submit', async (e) => { e.preventDefault(); if (S.dict) { try { if (S.dictOn) await S.dict.stop(); if (S.dict.whenDone) await S.dict.whenDone(); } catch (x) {} } const t = $('chattext'); const v = t.value; t.value = ''; S.dictBase = ''; sendChat(v); });
@@ -1979,7 +2142,7 @@ tbody tr{cursor:pointer}
   function setAIAvailability() {
     const on = !!S.sample;
     $('chatform').hidden = !on; $('chips').hidden = !on || S.chat.length > 0;
-    $('ai-hint').textContent = on ? L('agent_hint') : L('ai_hint_na');
+    $('ai-hint').textContent = !on ? L('ai_hint_na') : S.worker ? wl('بولنے کے لیے 🎤 دبائیں (زبان بدلنے کے لیے ساتھ والا بٹن)۔ آپ کی ہر بات مالک کے پاس جائے گی، وہ منظور کرے گا۔', 'اضغط 🎤 وتكلّم (الزر بجانبه يغيّر اللغة). كل ما تقوله يذهب للمالك ليوافق عليه.', 'Press 🎤 and talk (the button next to it changes the language). Everything you say goes to the owner to approve.') : L('agent_hint');
     $('photobtn').hidden = !on || !S.imagesOk;
   }
 
@@ -2011,7 +2174,7 @@ tbody tr{cursor:pointer}
   $('addworker').addEventListener('click', () => openForm('worker', null));
   document.querySelectorAll('#billfilter .chip').forEach((c) => c.addEventListener('click', () => { S.billFilter = c.dataset.f; renderBills(); }));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.form && !S.form.saving) closeForm(); });
-  $('langbtn').addEventListener('click', () => { LANG = ar() ? 'en' : 'ar'; try { localStorage.setItem('farm-lang', LANG); } catch (e) {} applyLang(); setAIAvailability(); renderChat(); renderAll(); if (S.form) renderSheet(); if (F3) F3.relabel(); if (S.reportAt) $('report-at').textContent = L('posted', fmtDate(String(S.reportAt).slice(0, 10))); if (!S.edit) renderMap(); });
+  $('langbtn').addEventListener('click', () => { LANG = ar() ? 'en' : 'ar'; try { localStorage.setItem('farm-lang', LANG); } catch (e) {} applyLang(); setAIAvailability(); renderChat(); renderAll(); renderWLog(); renderMyLog(); if (S.form) renderSheet(); if (F3) F3.relabel(); if (S.reportAt) $('report-at').textContent = L('posted', fmtDate(String(S.reportAt).slice(0, 10))); if (!S.edit) renderMap(); });
   routeHash(); renderAll(); setAIAvailability(); renderChat();
   window.addEventListener('resize', () => { if (!S.edit && !F3) renderMap2D(); });
   const slowTimer = setTimeout(() => { if (!S.loaded) { S.slow = true; renderAll(); } }, 10000);
@@ -2019,6 +2182,8 @@ tbody tr{cursor:pointer}
   (async () => {
     const [db, user, sample, downloads] = await Promise.all(['db', 'user', 'sample', 'downloads'].map((n) => (window.claude && claude.use ? claude.use(n).catch(() => null) : Promise.resolve(null))));
     S.db = db; S.sample = sample; S.downloads = downloads;
+    S.worker = !!(window.FARM_ME && window.FARM_ME.role === 'worker');
+    if (S.worker) { showTab('agent', true); renderChat(); }
     try {
       const d = await claude.use('dictation');
       if (d) {
@@ -2047,6 +2212,9 @@ tbody tr{cursor:pointer}
     db.collection('data/farm/animals').onSnapshot((snap) => { S.animals = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); lsUp(); }, () => {});
     db.collection('data/farm/milk').onSnapshot((snap) => { S.milk = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); lsUp(); if ($('milkdate') && document.activeElement && !document.activeElement.closest('#milkform')) fillMilkForm(); }, () => {});
     db.collection('data/farm/health').onSnapshot((snap) => { S.health = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); lsUp(); }, () => {});
+    const logsDone = (snap) => { S.logs = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); renderWLog(); renderMyLog(); };
+    if (S.worker) { renderMyLog(); db.collection('data/farm/logs').where('phone', '==', window.FARM_ME.phone).where('date', '==', todayStr()).onSnapshot(logsDone, () => {}); }
+    else db.collection('data/farm/logs').where('date', '>=', new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)).onSnapshot(logsDone, () => {});
     db.doc('data/farm/reports/latest').onSnapshot((d) => {
       if (!d.exists) return;
       const r = d.data(); S.report = r;

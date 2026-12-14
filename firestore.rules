@@ -71,13 +71,29 @@ service cloud.firestore {
       // Worker phone logins: managed by owners when they add or delete workers.
       match /logins/{phone} {
         allow read, write: if isOwner(farmId);
+        allow get: if isWorker(farmId) && phone == sess().phone;
       }
-      // Farm data. Only owners manage the worker list.
+      // Workers' daily logs: a worker adds what they told the assistant; owners read them and
+      // tick (✓) or cross (✗) each item. Workers can read only their own entries.
+      match /logs/{id} {
+        allow read: if isOwner(farmId) || (isWorker(farmId) && resource.data.phone == sess().phone);
+        allow create: if isWorker(farmId)
+          && request.resource.data.keys().hasOnly(['date', 'at', 'uid', 'phone', 'name', 'lang', 'text', 'text_ar', 'items'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.phone == sess().phone
+          && request.resource.data.date is string && request.resource.data.date.size() == 10
+          && request.resource.data.text is string && request.resource.data.text.size() <= 4000
+          && request.resource.data.items is list && request.resource.data.items.size() <= 40;
+        allow update: if isOwner(farmId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review']);
+        allow delete: if isOwner(farmId);
+      }
+      // Farm data: owners only. Workers may read the few lists the assistant needs to understand
+      // them (plots, animals, production, health) and change nothing; their words go to the log.
       match /{col}/{docId} {
-        allow read: if col in ['plots', 'bills', 'workers', 'income', 'animals', 'milk', 'health', 'reports']
-          && (isOwner(farmId) || isWorker(farmId));
-        allow write: if (col in ['plots', 'bills', 'workers', 'income', 'animals', 'milk', 'health', 'reports'] && isOwner(farmId))
-          || (col in ['plots', 'bills', 'income', 'animals', 'milk', 'health', 'reports'] && isWorker(farmId));
+        allow read: if (col in ['plots', 'bills', 'workers', 'income', 'animals', 'milk', 'health', 'reports'] && isOwner(farmId))
+          || (col in ['plots', 'animals', 'milk', 'health'] && isWorker(farmId));
+        allow write: if col in ['plots', 'bills', 'workers', 'income', 'animals', 'milk', 'health', 'reports'] && isOwner(farmId);
       }
     }
   }
