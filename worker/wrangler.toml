@@ -8,6 +8,6 @@ ALLOWED_ORIGINS = "https://3badybytes.github.io"
 # Farm IDs (comma-separated) allowed to use the assistant, or "*" for every farm.
 ALLOWED_FARMS = ""
 # Claude model. claude-opus-5-5 is the most capable; claude-haiku-5-5 costs about 40x less.
-MODEL = "claude-opus-5-5"
+MODEL = "claude-haiku-5-5"
 HOURLY_LIMIT = "120"
 # The API key is a secret, set in the Cloudflare dashboard: ANTHROPIC_API_KEY
