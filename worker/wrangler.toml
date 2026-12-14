@@ -11,3 +11,7 @@ ALLOWED_FARMS = "*"
 MODEL = "claude-haiku-5-5"
 HOURLY_LIMIT = "120"
 # The API key is a secret, set in the Cloudflare dashboard: ANTHROPIC_API_KEY
+
+# Speech to text (Whisper) for the assistant's microphone button.
+[ai]
+binding = "AI"

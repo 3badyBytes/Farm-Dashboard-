@@ -1960,7 +1960,7 @@ tbody tr{cursor:pointer}
   }
   function renderImgChip() { const c = $('imgchip'); if (!c) return; c.hidden = !S.chatImg; c.firstChild.textContent = S.chatImg ? '📷 ' + S.chatImg.name + ' ' : ''; }
 
-  $('chatform').addEventListener('submit', (e) => { e.preventDefault(); if (S.dictOn && S.dict) { try { S.dict.stop(); } catch (x) {} } const t = $('chattext'); const v = t.value; t.value = ''; S.dictBase = ''; sendChat(v); });
+  $('chatform').addEventListener('submit', async (e) => { e.preventDefault(); if (S.dict) { try { if (S.dictOn) await S.dict.stop(); if (S.dict.whenDone) await S.dict.whenDone(); } catch (x) {} } const t = $('chattext'); const v = t.value; t.value = ''; S.dictBase = ''; sendChat(v); });
   $('chattext').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatform').requestSubmit(); } });
   document.querySelectorAll('#chips .chip').forEach((b) => b.addEventListener('click', () => { $('chattext').value = b.dataset.fill || b.textContent; $('chattext').focus(); }));
   $('chatphoto').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; S.chatImg = f || null; e.target.value = ''; renderImgChip(); });

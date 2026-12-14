@@ -54,16 +54,8 @@ async function farmOf(token, claims, env) {
   return null;
 }
 
-export default {
-  async fetch(req, env) {
-    const KEY = env.ANTHROPIC_API_KEY || env['ANTHROPIC-KEY'];
-    const h = cors(req, env);
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
-    const url = new URL(req.url);
-    if (req.method !== 'POST' || url.pathname !== '/v1/messages') return apiErr(404, 'not_found_error', 'Not found', h);
-    if (!KEY) return apiErr(500, 'api_error', 'The farm server has no Claude API key yet.', h);
-
-    // 1. Who is calling?
+async function authorize(req, env, h) {
+    // Who is calling?
     const token = req.headers.get('x-farm-token') || '';
     const claims = decodeJwt(token);
     const now = Date.now() / 1000;
@@ -78,12 +70,52 @@ export default {
     const farms = (env.ALLOWED_FARMS || '').split(',').map((s) => s.trim()).filter(Boolean);
     if (!farms.includes('*') && !farms.includes(m.farmId)) return apiErr(403, 'permission_error', 'The assistant is not turned on for this farm (' + m.farmId + ').', h);
 
-    // 2. A simple per-person limit (per server instance) on top of the spend limit set in the Claude Console.
+    // A simple per-person limit (per server instance) on top of the spend limit set in the Claude Console.
     const limit = Number(env.HOURLY_LIMIT || 120);
     const u = usage.get(claims.user_id) || { count: 0, windowStart: Date.now() };
     if (Date.now() - u.windowStart > 3600e3) { u.count = 0; u.windowStart = Date.now(); }
     if (++u.count > limit) return apiErr(429, 'rate_limit_error', 'Too many requests this hour.', h);
     usage.set(claims.user_id, u);
+
+  return { uid: claims.user_id, farmId: m.farmId };
+}
+
+/* Speech to text with Whisper on Cloudflare Workers AI. Body: the recorded audio.
+   Query: lang=ar|en, prompt=words that should be spelled right (names, crops...). */
+async function transcribe(req, env, h) {
+  if (!env.AI) return apiErr(500, 'api_error', 'Speech recognition is not set up on the server.', h);
+  const buf = await req.arrayBuffer();
+  if (!buf.byteLength) return apiErr(400, 'invalid_request_error', 'No audio', h);
+  if (buf.byteLength > 8 * 1024 * 1024) return apiErr(413, 'invalid_request_error', 'Recording too long', h);
+  const q = new URL(req.url).searchParams;
+  let bin = ''; const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  const input = { audio: btoa(bin), vad_filter: true };
+  if (q.get('lang') === 'ar' || q.get('lang') === 'en') input.language = q.get('lang');
+  if (q.get('prompt')) input.initial_prompt = q.get('prompt').slice(0, 600);
+  try {
+    const out = await env.AI.run(env.STT_MODEL || '@cf/openai/whisper-large-v3-turbo', input);
+    return json(200, { text: String((out && out.text) || '').trim() }, h);
+  } catch (e) {
+    return apiErr(502, 'api_error', 'Speech recognition failed: ' + ((e && e.message) || e), h);
+  }
+}
+
+export default {
+  async fetch(req, env) {
+    const KEY = env.ANTHROPIC_API_KEY || env['ANTHROPIC-KEY'];
+    const h = cors(req, env);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+    const url = new URL(req.url);
+    if (req.method !== 'POST' || !['/v1/messages', '/v1/transcribe', '/v1/selftest-transcribe'].includes(url.pathname)) return apiErr(404, 'not_found_error', 'Not found', h);
+    // Temporary check used only while setting up (off unless SELFTEST_SECRET is set at deploy time).
+    if (url.pathname === '/v1/selftest-transcribe') return env.SELFTEST_SECRET && req.headers.get('x-selftest') === env.SELFTEST_SECRET ? transcribe(req, env, h) : apiErr(404, 'not_found_error', 'Not found', h);
+    if (url.pathname === '/v1/messages' && !KEY) return apiErr(500, 'api_error', 'The farm server has no Claude API key yet.', h);
+
+    const who = await authorize(req, env, h);
+    if (who instanceof Response) return who;
+
+    if (url.pathname === '/v1/transcribe') return transcribe(req, env, h);
 
     // 3. Pin the model and limits, then pass the request through.
     let body;
