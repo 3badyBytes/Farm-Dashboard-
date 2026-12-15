@@ -91,9 +91,9 @@ service cloud.firestore {
       // Farm data: owners only. Workers may read the few lists the assistant needs to understand
       // them (plots, animals, production, health) and change nothing; their words go to the log.
       match /{col}/{docId} {
-        allow read: if (col in ['plots', 'bills', 'workers', 'income', 'animals', 'milk', 'health', 'reports'] && isOwner(farmId))
+        allow read: if (col in ['plots', 'bills', 'workers', 'income', 'animals', 'milk', 'health', 'reports', 'map'] && isOwner(farmId))
           || (col in ['plots', 'animals', 'milk', 'health'] && isWorker(farmId));
-        allow write: if col in ['plots', 'bills', 'workers', 'income', 'animals', 'milk', 'health', 'reports'] && isOwner(farmId);
+        allow write: if col in ['plots', 'bills', 'workers', 'income', 'animals', 'milk', 'health', 'reports', 'map'] && isOwner(farmId);
       }
     }
   }

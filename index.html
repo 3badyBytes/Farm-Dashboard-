@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script src="firebase-config.js?v=0d651b5d"></script>
-<script src="runtime.js?v=0d651b5d"></script>
+<script src="firebase-config.js?v=190f61ce"></script>
+<script src="runtime.js?v=190f61ce"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Farm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,6 +48,21 @@ body.worker-mode nav.tabs,body.worker-mode #takeaway,body.worker-mode #chips,bod
 .wlog .stx{font-weight:700;font-size:14px;white-space:nowrap}
 .wlog .stx.ok{color:var(--ok)}.wlog .stx.no{color:var(--bad,#b3261e)}.wlog .stx.wait{color:var(--muted)}
 .wcount{display:inline-block;margin-inline-start:8px;background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:1px 10px;font-size:14px;vertical-align:middle}
+.medit{position:fixed;inset:0;z-index:9000;background:var(--bg);display:flex;flex-direction:column}
+.mehead{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.mehead b{font-size:17px}.mehead .sp{flex:1}.mehead .btn{min-width:42px}
+.mestage{position:relative;flex:1;min-height:0;overflow:hidden;background:#E6D3A6}
+.mestage svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.memsg{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:rgba(43,33,24,.85);color:#fff;border-radius:12px;padding:7px 12px;font-size:14px;text-align:center;pointer-events:none}
+.mepanel{padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);display:grid;gap:8px;max-height:48vh;overflow:auto}
+.metypes{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.metypes .chip{white-space:nowrap;flex:none}
+.merow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.merow .btn{flex:1 1 auto}.merow .btn.sm{flex:0 0 auto}.merow input[type=range]{flex:1 1 120px}
+.meseg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.meseg button{flex:1;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;padding:9px 12px;cursor:pointer}
+.meseg button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
+.mefield{display:grid;gap:4px;font-size:14px;flex:1 1 140px}.mefield input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
+.mesel{font-weight:700;font-size:15px}
+.mapempty{display:grid;gap:12px;justify-items:center;text-align:center;padding:36px 16px;max-width:420px;margin:0 auto}.mapempty .big{font-size:52px}.mapempty p{margin:0;line-height:1.7}
 .plan{border:2px solid var(--accent);border-radius:16px;padding:12px;background:var(--panel);display:grid;gap:6px}
 .plantitle{font-weight:700;font-size:16px}
 .planrow{display:grid;grid-template-columns:32px 1fr auto auto;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
@@ -326,12 +341,8 @@ tbody tr{cursor:pointer}
         <h2 data-i18n="map">خريطة المزرعة</h2>
         <p class="hint" data-i18n="map_hint">اضغط على الخريطة مرة لتفعيلها، ثم اضغط على أي أرض للاقتراب منها. التمرير في الصفحة لا يحرك الخريطة.</p>
         <div class="mapbox" id="mapbox"></div>
-        <div class="legend">
-          <span><i class="sw" style="background:#86AD55"></i><span data-i18n="lg_planted">حقل مزروع</span></span>
-          <span><i class="sw" style="background:#B48C5E"></i><span data-i18n="lg_bare">تربة فارغة</span></span>
-          <span><i class="sw" style="background:#EEEEE6"></i><span data-i18n="lg_gh">بيت محمي</span></span>
-          <span><i class="sw" style="background:#3F6B32"></i><span data-i18n="lg_palms">نخيل</span></span>
-        </div>
+        <div class="legend" id="maplegend"></div>
+        <div class="btns"><button class="btn" id="mapdraw" type="button" hidden>✏️</button></div>
       </section>
       <section class="card" id="harvests">
         <h2 data-i18n="all_harvests">كل مواعيد الحصاد</h2>
@@ -540,7 +551,7 @@ tbody tr{cursor:pointer}
       of_plots: (t) => 'من أصل ' + t + ' أرض', money: (v) => fmtNum(v) + ' درهم', inc_sample: 'تشمل أرقاماً تجريبية', rev_minus_cost: 'الإيراد المتوقع ناقص التكلفة',
       in_days: (d) => 'بعد ' + daysAr(d), overdue: (d) => 'متأخر ' + daysAr(d), today: 'اليوم', days: (d) => daysAr(d), nothing_sched: 'لا يوجد حصاد مجدول', no_harvests: 'لا يوجد حصاد مجدول.',
       no_profit: 'لا توجد أرقام أرباح بعد. أضف التكلفة والإيراد المتوقعين لأي أرض.', aed_sample: 'بالدرهم. تشمل أرقاماً تجريبية.', aed: 'بالدرهم.', sample_word: 'تجريبي', sample_paren: ' (تجريبي)', overdue_short: ' (متأخر)',
-      plot: (n) => 'الأرض ' + n, boundary: 'نخيل السور', open: 'حقل مكشوف', greenhouse: 'بيت محمي', palms: 'مربع النخيل', border: 'سور النخيل', bare: 'فارغة',
+      plot: (n) => 'الأرض ' + n, boundary: 'نخيل السور', open: 'حقل مكشوف', greenhouse: 'بيت محمي', palms: 'مربع النخيل', orchard: 'أشجار مثمرة', border: 'سور النخيل', bare: 'فارغة',
       land: ['حقل مزروع', 'بيت محمي مزروع', 'حقل فارغ', 'بيت محمي فارغ', 'نخيل'],
       not_logged: 'لم تُسجّل بعد', nothing: 'لا يوجد زرع بعد.', f_planted: 'تاريخ الزراعة', f_harvest: 'الحصاد المتوقع', f_days: 'الأيام حتى الحصاد', f_seeds: 'البذور المستخدمة', f_cost: 'التكلفة المتوقعة (درهم)', f_rev: 'الإيراد المتوقع (درهم)', f_profit: 'الربح المتوقع (درهم)',
       edit: 'تعديل', log: 'سجّل زراعة', ai_fill: '✨ املأ بالذكاء الاصطناعي', view_only: 'يمكنك عرض المزرعة فقط دون تعديل.', progress: (p) => 'نسبة النمو ' + p + '٪',
@@ -605,7 +616,7 @@ tbody tr{cursor:pointer}
       of_plots: (t) => 'of ' + t + ' plots', money: (v) => 'AED ' + fmtNum(v), inc_sample: 'Includes sample figures', rev_minus_cost: 'Expected revenue minus cost',
       in_days: (d) => 'in ' + d + ' days', overdue: (d) => d + ' days overdue', today: 'today', days: (d) => d + ' days', nothing_sched: 'Nothing scheduled', no_harvests: 'No harvests scheduled.',
       no_profit: 'No profit figures yet. Add expected cost and revenue to a plot.', aed_sample: 'AED. Includes sample figures.', aed: 'AED.', sample_word: 'Sample', sample_paren: ' (sample)', overdue_short: ' (overdue)',
-      plot: (n) => 'Plot ' + n, boundary: 'Boundary palms', open: 'Open field', greenhouse: 'Greenhouse', palms: 'Date palm block', border: 'Farm boundary', bare: 'Bare',
+      plot: (n) => 'Plot ' + n, boundary: 'Boundary palms', open: 'Open field', greenhouse: 'Greenhouse', palms: 'Date palm block', orchard: 'Fruit trees', border: 'Farm boundary', bare: 'Bare',
       land: ['Planted field', 'Planted greenhouse', 'Bare field', 'Empty greenhouse', 'Date palms'],
       not_logged: 'Not logged yet', nothing: 'Nothing planted yet.', f_planted: 'Planted', f_harvest: 'Expected harvest', f_days: 'Days to harvest', f_seeds: 'Seeds used', f_cost: 'Expected cost (AED)', f_rev: 'Expected revenue (AED)', f_profit: 'Expected profit (AED)',
       edit: 'Edit', log: 'Log a planting', ai_fill: '✨ Fill with AI', view_only: 'You can view this farm but not change it.', progress: (p) => 'Growing progress ' + p + ' percent',
@@ -638,9 +649,87 @@ tbody tr{cursor:pointer}
   const pts = (s) => String(s || '').split(';').map((q) => q.trim().split(/\s+/).map(Number)).filter((a) => a.length === 2 && !isNaN(a[0]));
   const centroid = (P) => [d3.mean(P, (p) => p[0]), d3.mean(P, (p) => p[1])];
   const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-  const areaM2 = (p) => { const P = pts(p.shape); if (P.length < 3 || p.type === 'border') return null; let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); return Math.round(Math.abs(a / 2) * 0.367); };
+  const areaM2 = (p) => { const sh = shapeOfPlot(p.plot); if (sh) return Math.round(GEO.area(sh.pts)); const P = pts(p.shape); if (P.length < 3 || p.type === 'border') return null; let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); return Math.round(Math.abs(a / 2) * 0.367); };
   const plotLabel = (p) => p.plot === 'B' ? L('boundary') : L('plot', p.plot);
   const real = () => S.rows.filter((r) => r.type !== 'border');
+
+  // ---------- farm layout: the map each owner draws (metres; x to the east, z to the south) ----------
+  const MAPT = {
+    open: { ar: 'حقل', en: 'Field', c: '#B48C5E', plot: 1, ic: '🟫' },
+    greenhouse: { ar: 'بيت محمي', en: 'Greenhouse', c: '#E2E2D6', plot: 1, ic: '🏠' },
+    palms: { ar: 'نخيل', en: 'Date palms', c: '#5C6E3C', plot: 1, ic: '🌴' },
+    orchard: { ar: 'أشجار مثمرة', en: 'Fruit trees', c: '#6E9E4A', plot: 1, ic: '🌳' },
+    palmrow: { ar: 'صف نخيل', en: 'Row of palms', c: '#3F6B32', plot: 0, ic: '🌴' },
+    pen: { ar: 'حظيرة', en: 'Animal pen', c: '#CDB07A', plot: 0, ic: '🐑' },
+    building: { ar: 'مبنى / غرفة', en: 'Building', c: '#BBA88C', plot: 0, ic: '🏚️' },
+    shade: { ar: 'عريش', en: 'Shade hut', c: '#B99559', plot: 0, ic: '⛱️' },
+    water: { ar: 'ماء / فلج', en: 'Water', c: '#3E9FB8', plot: 0, ic: '💧' },
+    road: { ar: 'طريق', en: 'Road', c: '#A8A49A', plot: 0, ic: '🛣️' },
+    gate: { ar: 'المدخل', en: 'Entrance', c: '#8A2432', plot: 0, ic: '🚪' }
+  };
+  const mtName = (t) => (MAPT[t] ? (ar() ? MAPT[t].ar : MAPT[t].en) : t);
+  const isPlotT = (t) => !!(MAPT[t] && MAPT[t].plot);
+  const GEO = {
+    area(P) { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); return Math.abs(a / 2); },
+    cen(P) {
+      let a = 0, x = 0, z = 0;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const f = P[j][0] * P[i][1] - P[i][0] * P[j][1]; a += f; x += (P[j][0] + P[i][0]) * f; z += (P[j][1] + P[i][1]) * f; }
+      return Math.abs(a) < 1e-9 ? [d3.mean(P, (p) => p[0]), d3.mean(P, (p) => p[1])] : [x / (3 * a), z / (3 * a)];
+    },
+    hull(P) {
+      const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (p.length < 3) return p;
+      const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = [];
+      for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+      for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+      return lo.slice(0, -1).concat(up.slice(0, -1));
+    },
+    // the smallest turned rectangle around some points: centre, long side, short side, angle of the long side
+    obb(P) {
+      const H = GEO.hull(P); let best = null;
+      const angs = H.length < 2 ? [0] : H.map((q, i) => { const r = H[(i + 1) % H.length]; return Math.atan2(r[1] - q[1], r[0] - q[0]); });
+      for (const a of angs) {
+        const c = Math.cos(a), s = Math.sin(a); let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+        for (const [x, z] of P) { const u = x * c + z * s, v = -x * s + z * c; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+        const A = (u1 - u0) * (v1 - v0);
+        if (!best || A < best.A - 1e-9) { const mu = (u0 + u1) / 2, mv = (v0 + v1) / 2; best = { A, cx: mu * c - mv * s, cz: mu * s + mv * c, len: u1 - u0, wid: v1 - v0, ang: a }; }
+      }
+      if (best.wid > best.len) { const t = best.len; best.len = best.wid; best.wid = t; best.ang += Math.PI / 2; }
+      while (best.ang > Math.PI / 2 + 1e-9) best.ang -= Math.PI; while (best.ang <= -Math.PI / 2 + 1e-9) best.ang += Math.PI;
+      return best;
+    },
+    rect(cx, cz, len, wid, ang) { const c = Math.cos(ang), s = Math.sin(ang), hl = len / 2, hw = wid / 2; return [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].map(([u, v]) => [cx + u * c - v * s, cz + u * s + v * c]); },
+    isRect(P) { if (P.length !== 4) return false; const o = GEO.obb(P); return GEO.area(P) > 0.97 * o.len * o.wid; },
+    simplify(P, eps) {
+      if (P.length < 3) return P;
+      const d = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz; if (!q) return Math.hypot(p[0] - a[0], p[1] - a[1]); const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / q)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz); };
+      let mx = 0, k = 0; for (let i = 1; i < P.length - 1; i++) { const q = d(P[i], P[0], P[P.length - 1]); if (q > mx) { mx = q; k = i; } }
+      if (mx <= eps) return [P[0], P[P.length - 1]];
+      return GEO.simplify(P.slice(0, k + 1), eps).slice(0, -1).concat(GEO.simplify(P.slice(k), eps));
+    }
+  };
+  // Stored as flat lists ([x1, z1, x2, z2, …]): the database does not take lists inside lists.
+  const readLayout = (x) => ({ w: +x.w > 0 ? +x.w : 60, d: +x.d > 0 ? +x.d : 100, shapes: (x.shapes || []).map((s) => {
+    const f = Array.isArray(s.p) ? s.p.map(Number) : []; const pts = []; for (let i = 0; i + 1 < f.length; i += 2) if (isFinite(f[i]) && isFinite(f[i + 1])) pts.push([f[i], f[i + 1]]);
+    return { id: String(s.id || Math.random().toString(36).slice(2)), type: MAPT[s.type] ? s.type : 'open', plot: s.plot ? String(s.plot) : null, name: s.name ? String(s.name) : '', pts };
+  }).filter((s) => s.pts.length >= 3) });
+  // The map that came with the original farm, used until its owner saves a drawn one.
+  function legacyLayout() {
+    const R0 = real(); if (!R0.length || !R0.every((r) => /^([1-9]|1\d|2[01])$/.test(r.plot))) return null;
+    const LY = {}; let z = -40; const FW = 40;
+    for (let i = 1; i <= 9; i++) { LY[i] = [0, z + 2, FW, 4]; z += 4.6; }
+    LY[10] = [0, z + 4.5, FW, 9]; z += 9.6; LY[11] = [0, z + 2.5, FW, 5]; z += 5.6; LY[12] = [0, z + 2, FW, 4]; z += 4.6;
+    LY[13] = [-10.15, z + 2.5, 19.7, 5]; LY[14] = [10.15, z + 2.5, 19.7, 5]; z += 5.6;
+    for (let k = 0; k < 5; k++) LY[15 + k] = [-20 + 3.76 + k * 8.12, z + 2.5, 7.52, 5]; z += 5.6;
+    LY[20] = [-10.15, z + 3.5, 19.7, 7]; LY[21] = [10.15, z + 3.5, 19.7, 7];
+    const R = (x, zz, w, d) => GEO.rect(x + 24, zz + 44, w, d, 0);
+    const shapes = R0.map((r) => ({ id: 'p' + r.plot, type: r.type === 'palms' ? 'palms' : r.type === 'greenhouse' ? 'greenhouse' : 'open', plot: r.plot, name: '', pts: R(...LY[r.plot]) }));
+    shapes.push({ id: 'pr1', type: 'palmrow', pts: R(-22.5, -0.6, 2, 78.8) }, { id: 'pr2', type: 'palmrow', pts: R(22.5, -0.6, 2, 78.8) }, { id: 'pr3', type: 'palmrow', pts: R(0, -42.5, 41, 2) },
+      { id: 'w1', type: 'water', pts: R(-20.95, -1, 1, 84) }, { id: 's1', type: 'shade', pts: R(-13, 43.2, 6, 4) }, { id: 'r1', type: 'road', pts: R(0, 48, 48, 7) }, { id: 'g1', type: 'gate', pts: R(18, 43.5, 4, 5) });
+    shapes.forEach((s) => { s.name = s.name || ''; s.plot = s.plot || null; });
+    return { w: 48, d: 96, shapes, legacy: true };
+  }
+  const curLayout = () => (!S.layoutLoaded ? null : S.layout || legacyLayout());
+  const shapeOfPlot = (id) => { const lay = S.layout; return lay ? lay.shapes.find((s) => s.plot === id) : null; };
   const harvests = () => S.rows.filter((p) => p.harvest).map((p) => ({ p, d: daysLeft(p.harvest) })).sort((a, b) => a.d - b.d);
 
   // ---------- rendering ----------
@@ -737,58 +826,45 @@ tbody tr{cursor:pointer}
     c.append('circle').attr('r', r * 0.22).attr('fill', '#6B8F45');
   }
 
+  function mapEmpty(box) {
+    box.classList.remove('mapbox3d'); box.replaceChildren();
+    const w = el('div', 'mapempty');
+    const canDraw = !S.worker && S.canWrite !== false;
+    w.append(el('div', 'big', '🗺️'), el('p', '', canDraw ? (ar() ? 'ارسم مزرعتك بإصبعك: الأراضي والبيوت المحمية والنخيل والحظائر. المساعد يرتّب الرسم ويحوّله إلى مجسّم ثلاثي الأبعاد.' : 'Draw your farm with your finger: plots, greenhouses, palms and pens. The assistant tidies your drawing and turns it into a 3D model.') : L('noplots')));
+    if (canDraw) { const b = el('button', 'btn main big', ar() ? '✏️ ارسم خريطة المزرعة' : '✏️ Draw the farm map'); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); openMapEditor(); }); w.append(b); }
+    box.append(w);
+  }
+  function mapLegend(lay) {
+    const lg = $('maplegend'); if (!lg) return; lg.replaceChildren();
+    const seen = new Set(lay ? lay.shapes.map((s) => s.type) : []);
+    Object.keys(MAPT).filter((t) => seen.has(t) && t !== 'gate').forEach((t) => { const s = el('span'); const sw = el('i', 'sw'); sw.style.background = MAPT[t].c; s.append(sw, el('span', '', mtName(t))); lg.append(s); });
+    const b = $('mapdraw'); if (b) { b.hidden = !lay || !lay.shapes.length || S.worker || S.canWrite === false; b.textContent = ar() ? '✏️ تعديل الخريطة' : '✏️ Edit the map'; }
+  }
+  // Flat map, for phones that cannot show 3D.
   function renderMap2D() {
     const box = $('mapbox'); box.classList.remove('mapbox3d'); box.replaceChildren();
-    if (!S.loaded) { box.append(el('p', 'muted', S.loadErr ? L(S.loadErr) : (S.slow ? L('unreachable') : L('loading')))); return; }
-    if (!S.rows.length) { box.append(el('p', 'muted', L('noplots'))); return; }
+    if (!S.loaded || !S.layoutLoaded) { box.append(el('p', 'muted', S.loadErr ? L(S.loadErr) : (S.slow ? L('unreachable') : L('loading')))); return; }
+    const lay = curLayout(); mapLegend(lay);
+    if (!lay || !lay.shapes.length) { mapEmpty(box); return; }
     box.onclick = () => { if (S.sel && !S.edit) pick(null); };
-    const rows = S.rows;
-    const svg = d3.select(box).append('svg').attr('viewBox', '0 0 ' + W + ' ' + H).attr('role', 'img')
-      .attr('aria-label', 'Top-down farm map: ' + real().length + ' plots in a long strip lined with date palms, greenhouses near the entrance at the bottom.');
-    const defs = svg.append('defs');
-    const pat = (id, bg, line, gap, w, rot) => { const p = defs.append('pattern').attr('id', id).attr('patternUnits', 'userSpaceOnUse').attr('width', gap).attr('height', gap).attr('patternTransform', 'rotate(' + rot + ')'); p.append('rect').attr('width', gap).attr('height', gap).attr('fill', bg); p.append('line').attr('x1', 0).attr('y1', 0).attr('x2', gap).attr('y2', 0).attr('stroke', line).attr('stroke-width', w); };
-    pat('soil', '#B48C5E', '#9A7449', 4, 1.2, 4); pat('crop', '#86AD55', '#5E8A35', 4, 1.6, 4); pat('gh', '#EEEEE6', '#CFCFC4', 5, 1, 90); pat('sand', '#E7D6AE', '#DFCC9F', 9, 0.6, 30);
-    svg.append('rect').attr('width', W).attr('height', H).attr('fill', 'url(#sand)');
-    const B = rows.find((r) => r.type === 'border'); const BL = B ? pts(B.shape) : [];
-    if (BL.length) svg.append('polygon').attr('points', BL.map((p) => p.join(',')).join(' ')).attr('fill', '#D6C08F');
-    const road = 'M' + W + ',792 C 300,806 230,812 120,822 S 20,834 0,840';
-    svg.append('path').attr('d', road).attr('fill', 'none').attr('stroke', '#A8A49A').attr('stroke-width', 16);
-    svg.append('path').attr('d', road).attr('fill', 'none').attr('stroke', '#C9C5BB').attr('stroke-width', 1).attr('stroke-dasharray', '6 6');
-    svg.append('path').attr('d', 'M322,790 L330,797').attr('stroke', '#A8A49A').attr('stroke-width', 8).attr('fill', 'none');
-
-    const onKey = (plot) => (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!S.edit) pick(plot); } };
-    rows.filter((r) => r.type !== 'border').forEach((p) => {
-      const P = pts(p.shape); if (!P.length) return;
-      const bare = p.status !== 'planted', sel = S.sel === p.plot;
-      const g = svg.append('g').attr('class', 'plot').attr('data-plot', p.plot).attr('tabindex', 0).attr('role', 'button').attr('aria-label', plotLabel(p) + ', ' + (bare ? L('bare') : cropName(p.crop)))
-        .on('click', (e) => { e.stopPropagation(); if (S.edit) return; pick(S.sel === p.plot ? null : p.plot); }).on('keydown', onKey(p.plot));
-      const poly = P.map((q) => q.join(',')).join(' ');
-      let fill = bare ? 'url(#soil)' : 'url(#crop)';
-      if (p.type === 'greenhouse') { g.append('polygon').attr('points', P.map((q) => (q[0] + 2) + ',' + (q[1] + 2.5)).join(' ')).attr('fill', 'rgba(60,45,20,.28)'); fill = 'url(#gh)'; }
-      if (p.type === 'palms') fill = '#5C6E3C';
-      g.append('polygon').attr('class', 'shape').attr('points', poly).attr('fill', fill).attr('stroke', sel ? '#FFC83D' : (p.type === 'greenhouse' ? '#B9B9AE' : 'rgba(70,50,25,.35)')).attr('stroke-width', sel ? 3 : 0.8);
-      if (p.type === 'greenhouse' && bare) g.append('polygon').attr('points', poly).attr('fill', 'rgba(180,140,94,.25)').style('pointer-events', 'none');
-      if (p.type === 'palms') { const xs = d3.extent(P, (q) => q[0]), ys = d3.extent(P, (q) => q[1]); let n = 0; for (let yy = ys[0] + 6; yy < ys[1] - 3; yy += 9) for (let xx = xs[0] + 6 + (n++ % 2) * 4; xx < xs[1] - 4; xx += 9) if (inside(P, xx, yy)) palm(g, xx, yy, 4.6); }
-      const [cx, cy] = centroid(P);
-      const wd = d3.extent(P, (q) => q[0]), ht = d3.extent(P, (q) => q[1]); const width = wd[1] - wd[0], height = ht[1] - ht[0];
-      const r = Math.max(7, Math.min(12, width / 2 - 3, height / 2 - 3));
-      const lab = g.append('g').style('pointer-events', 'none');
-      const hasBadge = !bare && p.icon && p.type !== 'palms', by = cy - (height > 30 ? 3 : 0);
-      if (hasBadge) { lab.append('circle').attr('cx', cx).attr('cy', by).attr('r', r).attr('fill', 'rgba(255,255,255,.92)').attr('stroke', p.sample ? 'rgba(0,0,0,.18)' : '#2F6B3A').attr('stroke-width', p.sample ? 1 : 1.5); lab.append('text').attr('x', cx).attr('y', by).attr('text-anchor', 'middle').attr('dominant-baseline', 'central').style('font-size', (r * 1.25) + 'px').text(p.icon); }
-      lab.append('text').attr('x', cx).attr('y', hasBadge ? by + r + 6 : cy).attr('text-anchor', 'middle').attr('dominant-baseline', 'central').style('font-size', '8px').style('font-weight', 600).style('fill', '#2E2414').style('paint-order', 'stroke').style('stroke', 'rgba(255,255,255,.85)').style('stroke-width', '2.5px').text(p.type === 'palms' ? '🌴 ' + p.plot : p.plot);
+    const fs = Math.max(lay.w, lay.d) / 42;
+    const svg = d3.select(box).append('svg').attr('viewBox', [-2, -2, lay.w + 4, lay.d + 4].join(' ')).attr('role', 'img').attr('aria-label', 'Farm map: ' + real().length + ' plots');
+    svg.append('rect').attr('x', -2).attr('y', -2).attr('width', lay.w + 4).attr('height', lay.d + 4).attr('fill', '#E7D6AE');
+    const order = (s) => (['road', 'water', 'gate'].includes(s.type) ? 0 : 1);
+    lay.shapes.slice().sort((a, b) => order(a) - order(b)).forEach((s) => {
+      const p = isPlotT(s.type) ? S.rows.find((r) => r.plot === s.plot) : null; if (isPlotT(s.type) && !p) return;
+      const planted = p && p.status === 'planted';
+      const g = svg.append('g');
+      g.append('polygon').attr('points', s.pts.map((q) => q.join(',')).join(' ')).attr('fill', planted && s.type !== 'palms' ? '#86AD55' : MAPT[s.type].c)
+        .attr('stroke', p && S.sel === p.plot ? '#FFC83D' : 'rgba(70,50,25,.35)').attr('stroke-width', p && S.sel === p.plot ? fs * 0.35 : fs * 0.08);
+      const [cx, cy] = GEO.cen(s.pts);
+      const label = p ? (planted && p.icon ? p.icon + ' ' : '') + p.plot : s.name || (s.type === 'gate' ? L('entrance') : '');
+      if (label) g.append('text').attr('x', cx).attr('y', cy).attr('text-anchor', 'middle').attr('dominant-baseline', 'central').style('font-size', fs + 'px').style('font-weight', 600).style('fill', '#2E2414').style('paint-order', 'stroke').style('stroke', 'rgba(255,255,255,.85)').style('stroke-width', (fs * 0.25) + 'px').style('pointer-events', 'none').text(label);
+      if (p) g.attr('class', 'plot').attr('data-plot', p.plot).attr('tabindex', 0).attr('role', 'button').attr('aria-label', plotLabel(p))
+        .on('click', (e) => { e.stopPropagation(); if (!S.edit) pick(S.sel === p.plot ? null : p.plot); })
+        .on('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!S.edit) pick(p.plot); } });
     });
-    if (B && BL.length) {
-      const gB = svg.append('g').attr('class', 'plot').attr('data-plot', 'B').attr('tabindex', 0).attr('role', 'button').attr('aria-label', 'Boundary date palms')
-        .on('click', (e) => { e.stopPropagation(); if (S.edit) return; pick(S.sel === 'B' ? null : 'B'); }).on('keydown', onKey('B'));
-      gB.append('polyline').attr('class', 'shape').attr('points', BL.map((q) => q.join(',')).join(' ')).attr('fill', 'none').attr('stroke', S.sel === 'B' ? 'rgba(255,200,61,.55)' : 'transparent').attr('stroke-width', 16).attr('stroke-linejoin', 'round');
-      for (let i = 0; i < BL.length - 1; i++) { const [x0, y0] = BL[i], [x1, y1] = BL[i + 1]; const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 13)); for (let j = 0; j < n; j++) palm(gB, x0 + (x1 - x0) * j / n, y0 + (y1 - y0) * j / n, 5.2); }
-    }
-    const cmp = svg.append('g').attr('transform', 'translate(318,24)').style('pointer-events', 'none');
-    cmp.append('circle').attr('r', 11).attr('fill', 'rgba(255,255,255,.85)').attr('stroke', 'rgba(0,0,0,.2)');
-    cmp.append('path').attr('d', 'M0,-7 L3.5,3 L0,1 L-3.5,3 Z').attr('fill', '#B3261E');
-    cmp.append('text').attr('y', -14).attr('text-anchor', 'middle').style('font-size', '8px').style('fill', '#2E2414').text('N');
-    svg.append('text').attr('x', 334).attr('y', 780).attr('text-anchor', 'end').style('font-size', '9px').style('font-weight', 600).style('fill', '#2E2414').style('paint-order', 'stroke').style('stroke', 'rgba(255,255,255,.85)').style('stroke-width', '2.5px').text('Entrance');
-    if (S.sel) { const p = rows.find((r) => r.plot === S.sel); if (p) popup(box, svg.node(), p, p.type === 'border' ? BL : pts(p.shape)); }
+    if (S.sel) { const p = S.rows.find((r) => r.plot === S.sel); if (p) popup(box, null, p, null); }
   }
 
   // ---------- 3D farm ----------
@@ -810,16 +886,9 @@ tbody tr{cursor:pointer}
     const big = Math.min(screen.width, screen.height) > 700; sun.shadow.mapSize.set(big ? 2048 : 1024, big ? 2048 : 1024); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 }); sun.shadow.bias = -0.0008;
     scene.add(sun);
 
-    // layout: a straight strip, north (-z) to the entrance (+z)
-    const FW = 40, LY = {}; let z = -40;
-    for (let i = 1; i <= 9; i++) { LY[i] = { x: 0, z: z + 2, w: FW, d: 4 }; z += 4.6; }
-    LY[10] = { x: 0, z: z + 4.5, w: FW, d: 9 }; z += 9.6;
-    LY[11] = { x: 0, z: z + 2.5, w: FW, d: 5 }; z += 5.6;
-    LY[12] = { x: 0, z: z + 2, w: FW, d: 4 }; z += 4.6;
-    LY[13] = { x: -10.15, z: z + 2.5, w: 19.7, d: 5 }; LY[14] = { x: 10.15, z: z + 2.5, w: 19.7, d: 5 }; z += 5.6;
-    for (let k = 0; k < 5; k++) LY[15 + k] = { x: -20 + 3.76 + k * 8.12, z: z + 2.5, w: 7.52, d: 5 }; z += 5.6;
-    LY[20] = { x: -10.15, z: z + 3.5, w: 19.7, d: 7 }; LY[21] = { x: 10.15, z: z + 3.5, w: 19.7, d: 7 };
-    LY.B = { x: 0, z: -2, w: FW + 6, d: 86 };
+    // the farm as its owner drew it, in metres, centred on the origin; rebuilt when the drawing changes
+    let BW = 48, BD = 96, layKey = '';
+    const statics = new T.Group(); scene.add(statics);
 
     // shared geometry and materials
     const G = {
@@ -842,25 +911,22 @@ tbody tr{cursor:pointer}
     const ribMat = new T.MeshLambertMaterial({ color: lin(0xF4F4EE) });
     const hitMat = new T.MeshBasicMaterial({ visible: false });
 
-    // ground, base, road
-    const ground = new T.Mesh(new T.PlaneGeometry(600, 600), mat(0xD9C597)); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
-    const base = new T.Mesh(new T.PlaneGeometry(FW + 8, 88), mat(0xD8C291)); base.rotation.x = -Math.PI / 2; base.position.set(0, 0, -1); base.receiveShadow = true; scene.add(base);
-    const road = new T.Mesh(new T.PlaneGeometry(600, 7), mat(0x9E9A90)); road.rotation.x = -Math.PI / 2; road.position.set(0, 0.01, 48); road.receiveShadow = true; scene.add(road);
-    const lane = new T.Mesh(new T.PlaneGeometry(4, 6), mat(0x9E9A90)); lane.rotation.x = -Math.PI / 2; lane.position.set(18, 0.015, 43.5); scene.add(lane);
-    // desert dunes around the farm
-    [[-58, -20, 22, 3.2, 14], [-62, 25, 18, 2.4, 12], [60, -30, 24, 3.6, 15], [58, 18, 20, 2.8, 12], [-40, -62, 26, 3, 12], [35, -64, 22, 2.6, 11], [0, -75, 34, 3.4, 12]].forEach(([x, zz, sx, sy, sz]) => { const d = new T.Mesh(G.dune || (G.dune = new T.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), mat(0xDCC28E)); d.scale.set(sx, sy, sz); d.position.set(x, 0, zz); d.receiveShadow = true; scene.add(d); });
-    // falaj water channel along the west side
-    const falajEdge = new T.Mesh(G.box, mat(0xC9B48C)); falajEdge.scale.set(1.3, 0.32, 84); falajEdge.position.set(-21.1, 0.16, -1); scene.add(falajEdge);
-    const water = new T.Mesh(G.box, new T.MeshStandardMaterial({ color: lin(0x3E9FB8), roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.9 })); water.scale.set(0.7, 0.05, 84); water.position.set(-21.1, 0.33, -1); scene.add(water);
-    // areesh: palm-frond shade hut with a majlis rug, by the entrance
-    const areesh = new T.Group(); areesh.position.set(-13, 0, 43.2);
-    [[-2.6, -1.6], [2.6, -1.6], [-2.6, 1.6], [2.6, 1.6]].forEach(([x, zz]) => { const p = new T.Mesh(G.cyl, mat(0x7A5C3A)); p.scale.set(0.14, 2.6, 0.14); p.position.set(x, 0, zz); p.castShadow = true; areesh.add(p); });
+    // ground and the sand around the farm
+    const ground = new T.Mesh(new T.PlaneGeometry(4000, 4000), mat(0xD9C597)); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
     const roofTex = stripes('#B99559', '#A47F45', 16); roofTex.repeat.set(1, 3);
-    const roof = new T.Mesh(G.box, new T.MeshLambertMaterial({ map: roofTex })); roof.scale.set(6, 0.3, 4); roof.position.y = 2.75; roof.castShadow = true; areesh.add(roof);
-    const rug = new T.Mesh(G.box, mat(0x8A2432)); rug.scale.set(4.6, 0.06, 2.8); rug.position.y = 0.04; areesh.add(rug);
-    const rugB = new T.Mesh(G.box, mat(0xD9AE62)); rugB.scale.set(4.8, 0.05, 3.0); rugB.position.y = 0.02; areesh.add(rugB);
-    [[-1.6, -1.1], [1.6, -1.1]].forEach(([x, zz]) => { const c = new T.Mesh(G.box, mat(0x5B2A22)); c.scale.set(1.6, 0.35, 0.5); c.position.set(x, 0.22, zz); areesh.add(c); });
-    scene.add(areesh);
+    function buildStatics() {
+      statics.clear();
+      const base = new T.Mesh(new T.PlaneGeometry(BW + 8, BD + 8), mat(0xD8C291)); base.rotation.x = -Math.PI / 2; base.position.y = 0.002; base.receiveShadow = true; statics.add(base);
+      const kx = Math.max(1, (BW + 20) / 68), kz = Math.max(1, (BD + 20) / 116);
+      [[-58, -20, 22, 3.2, 14], [-62, 25, 18, 2.4, 12], [60, -30, 24, 3.6, 15], [58, 18, 20, 2.8, 12], [-40, -62, 26, 3, 12], [35, -64, 22, 2.6, 11], [0, -75, 34, 3.4, 12]].forEach(([x, zz, sx, sy, sz]) => {
+        const d = new T.Mesh(G.dune || (G.dune = new T.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), mat(0xDCC28E)); d.scale.set(sx, sy, sz); d.position.set(x * kx, 0, zz * kz); d.receiveShadow = true; statics.add(d);
+      });
+      const R = Math.max(BW, BD) / 2 + 12;
+      Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 140 + R * 2 }); sun.shadow.camera.updateProjectionMatrix();
+      sun.position.set(-35 * R / 60, 70 * R / 60, 30 * R / 60);
+      scene.fog.near = Math.max(160, R * 3); scene.fog.far = scene.fog.near * 2;
+      camera.far = Math.max(600, R * 10); camera.updateProjectionMatrix();
+    }
 
     function sprite(draw, w, h, scale) {
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h);
@@ -869,10 +935,6 @@ tbody tr{cursor:pointer}
     }
     const badge = (emoji, sample) => sprite((x, w, h) => { x.beginPath(); x.arc(w / 2, h / 2, h / 2 - 6, 0, Math.PI * 2); x.fillStyle = 'rgba(255,255,255,.95)'; x.fill(); x.lineWidth = 6; x.strokeStyle = sample ? 'rgba(0,0,0,.25)' : '#2F6B3A'; x.stroke(); x.font = (h * 0.52) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(emoji, w / 2, h / 2 + h * 0.03); }, 128, 128, 3.2);
     const numTag = (txt) => sprite((x, w, h) => { x.fillStyle = 'rgba(255,255,255,.9)'; const r = h / 2; x.beginPath(); x.moveTo(r, 0); x.arcTo(w, 0, w, h, r); x.arcTo(w, h, 0, h, r); x.arcTo(0, h, 0, 0, r); x.arcTo(0, 0, w, 0, r); x.fill(); x.fillStyle = '#2E2414'; x.font = 'bold ' + (h * 0.62) + 'px -apple-system,Segoe UI,Roboto,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, h / 2 + 2); }, Math.max(96, txt.length * 30), 64, 1.5);
-    let entrance = null;
-    function placeEntrance() { if (entrance) scene.remove(entrance); entrance = numTag(L('entrance')); entrance.position.set(18, 1.5, 44); entrance.scale.set(4.4, 1.3, 1); scene.add(entrance); }
-    placeEntrance();
-
     // crop look
     function plantSpec(p, inGH) {
       const c = ((p.crop || '') + ' ' + (p.icon || '')).toLowerCase();
@@ -892,107 +954,165 @@ tbody tr{cursor:pointer}
       return { sp: 0.7, parts: [{ g: 'cone', col: 0x79B356, s: [0.14, 0.35, 0.14], y: 0 }] };
     }
 
-    // palms (one shared set of instanced meshes)
-    const palmSpots = { B: [], 11: [] };
-    for (let zz = -38; zz <= 38; zz += 3.2) { palmSpots.B.push([-22.5, zz]); palmSpots.B.push([22.5, zz]); }
-    for (let xx = -19.5; xx <= 19.5; xx += 3.25) palmSpots.B.push([xx, -42.5]);
-    for (let r = 0; r < 2; r++) for (let xx = -18.5 + r * 1.6; xx <= 18.5; xx += 3.2) palmSpots[11].push([xx, LY[11].z - 1.2 + r * 2.4]);
-    const allPalms = palmSpots.B.concat(palmSpots[11]);
-    const trunks = new T.InstancedMesh(G.trunk, mat(0x7A5C3A), allPalms.length); trunks.castShadow = true;
-    const fronds = [];
-    for (let k = 0; k < 7; k++) { const m = new T.InstancedMesh(G.frond, mat(k % 2 ? 0x3F6B32 : 0x4E7D3B), allPalms.length); m.castShadow = true; fronds.push(m); scene.add(m); }
-    scene.add(trunks);
     const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), Sc = new T.Vector3();
-    allPalms.forEach(([x, zp], i) => {
-      const h = 4.2 + ((i * 37) % 10) / 10 * 1.6, rot = (i * 1.7) % (Math.PI * 2);
-      M.compose(V.set(x, 0, zp), Q.identity(), Sc.set(1, h, 1)); trunks.setMatrixAt(i, M);
-      fronds.forEach((m, k) => { E.set(0, rot + k * Math.PI * 2 / 7, -0.38 - (k % 2) * 0.12, 'YXZ'); Q.setFromEuler(E); M.compose(V.set(x, h, zp), Q, Sc.set(1, 1, 1)); m.setMatrixAt(i, M); });
-    });
+    // date palms at some spots (instanced, one set per shape)
+    function palmsAt(parent, spots, seed) {
+      if (!spots.length) return;
+      const tr = new T.InstancedMesh(G.trunk, mat(0x7A5C3A), spots.length); tr.castShadow = true; parent.add(tr);
+      const fr = []; for (let k = 0; k < 7; k++) { const m = new T.InstancedMesh(G.frond, mat(k % 2 ? 0x3F6B32 : 0x4E7D3B), spots.length); m.castShadow = true; fr.push(m); parent.add(m); }
+      spots.forEach(([x, zp], j) => {
+        const i = j + seed, h = 4.2 + ((i * 37) % 10) / 10 * 1.6, rot = (i * 1.7) % (Math.PI * 2);
+        M.compose(V.set(x, 0, zp), Q.identity(), Sc.set(1, h, 1)); tr.setMatrixAt(j, M);
+        fr.forEach((m, k) => { E.set(0, rot + k * Math.PI * 2 / 7, -0.38 - (k % 2) * 0.12, 'YXZ'); Q.setFromEuler(E); M.compose(V.set(x, h, zp), Q, Sc.set(1, 1, 1)); m.setMatrixAt(j, M); });
+      });
+    }
+    // flat piece of ground in the shape's own outline
+    function slab(PL, h, m) {
+      const g = new T.ExtrudeGeometry(new T.Shape(PL.map(([u, v]) => new T.Vector2(u, v))), { depth: h, bevelEnabled: false });
+      g.rotateX(Math.PI / 2); g.translate(0, h, 0);
+      return new T.Mesh(g, m);
+    }
+    const steps = (a, b, gap) => { if (b < a) return [(a + b) / 2]; const out = []; for (let x = a; x <= b + 1e-6; x += gap) out.push(x); return out; };
+    const gridIn = (PL, o, gu, gv, mu, mv, stagger) => {
+      const out = []; steps(-o.wid / 2 + mv, o.wid / 2 - mv, gv).forEach((v, r) => steps(-o.len / 2 + mu + (stagger && r % 2 ? gu / 2 : 0), o.len / 2 - mu, gu).forEach((u) => { if (inside(PL, u, v)) out.push([u, v]); }));
+      return out;
+    };
 
-    // per-plot groups
+    // one drawn shape: a plot (with its crop) or a feature such as a road, a pen or a building
     const groups = {}; const hits = [];
-    let selOutline = null;
-    function plotGroup(p) {
-      const r = LY[p.plot]; if (!r) return null;
-      const g = new T.Group(); const bare = p.status !== 'planted'; const inGH = p.type === 'greenhouse';
-      const info = { group: g, plants: [], r, sprites: [] };
-      if (p.type !== 'border') {
-        const tex = (bare ? soilTex : cropSoilTex).clone(); tex.needsUpdate = true; tex.repeat.set(1, r.d / 0.9);
-        const soilMat = p.type === 'palms' ? mat(0x6D7A44) : new T.MeshLambertMaterial({ map: tex });
-        const soil = new T.Mesh(G.box, soilMat); soil.scale.set(r.w, 0.25, r.d); soil.position.set(r.x, 0.125, r.z); soil.receiveShadow = true; g.add(soil);
-      }
-      if (!bare && p.type !== 'palms' && p.type !== 'border') {
+    function shapeGroup(s, p) {
+      const P = s.pts.map(([x, z]) => [x - BW / 2, z - BD / 2]); const o = GEO.obb(P);
+      const c = Math.cos(o.ang), sn = Math.sin(o.ang);
+      const PL = P.map(([x, z]) => { const dx = x - o.cx, dz = z - o.cz; return [dx * c + dz * sn, -dx * sn + dz * c]; });
+      const g = new T.Group(), loc = new T.Group(); loc.position.set(o.cx, 0, o.cz); loc.rotation.y = -o.ang; g.add(loc);
+      const info = { group: g, plants: [], o, sprites: [] };
+      const t = s.type, bare = !p || p.status !== 'planted', inGH = t === 'greenhouse';
+      const add = (m, x, y, z2, sx, sy, sz, cast) => { m.position.set(x, y, z2); m.scale.set(sx, sy, sz); if (cast) m.castShadow = true; loc.add(m); return m; };
+      if (t === 'open' || t === 'greenhouse' || t === 'orchard') {
+        const tex = (bare && t !== 'orchard' ? soilTex : cropSoilTex).clone(); tex.needsUpdate = true; tex.repeat.set(1, 1 / 0.9);
+        const soil = slab(PL, 0.25, new T.MeshLambertMaterial({ map: tex })); soil.receiveShadow = true; loc.add(soil);
+      } else if (t === 'palms') { const soil = slab(PL, 0.25, mat(0x6D7A44)); soil.receiveShadow = true; loc.add(soil); }
+      if (!bare && (t === 'open' || t === 'greenhouse')) {
         const spec = plantSpec(p, inGH);
         let gf = 1;
         if (p.planted && p.harvest) { const a = Date.parse(p.planted + 'T00:00:00Z'), b = Date.parse(p.harvest + 'T00:00:00Z'); gf = 0.35 + 0.65 * Math.max(0, Math.min(1, (todayUTC() - a) / (b - a))); }
-        const sp = spec.sp, rowGap = Math.max(0.8, sp * 0.95), mx = 0.6, mz = 0.55;
-        const spots = [];
-        for (let zz = r.z - r.d / 2 + mz; zz <= r.z + r.d / 2 - mz + 1e-6; zz += rowGap) for (let xx = r.x - r.w / 2 + mx; xx <= r.x + r.w / 2 - mx + 1e-6; xx += sp) spots.push([xx + (((xx * 13 + zz * 7) % 1) - 0.5) * 0.12, zz]);
+        const sp = spec.sp, rowGap = Math.max(0.8, sp * 0.95);
+        const spots = gridIn(PL, o, sp, rowGap, 0.6, 0.55).map(([u, v]) => [u + (((u * 13 + v * 7) % 1) - 0.5) * 0.12, v]).slice(0, 6000);
         spec.parts.forEach((pt) => {
-          const im = new T.InstancedMesh(G[pt.g], mat(pt.col), spots.length); im.castShadow = true;
-          const basesM = [];
+          const im = new T.InstancedMesh(G[pt.g], mat(pt.col), spots.length); im.castShadow = true; const basesM = [];
           spots.forEach(([x, zp], i) => { const j = 0.85 + ((i * 53) % 30) / 100; M.compose(V.set(x, 0.25 + pt.y * gf, zp), Q.setFromEuler(E.set(0, i, 0)), Sc.set(pt.s[0] * gf * j, pt.s[1] * gf * j, pt.s[2] * gf * j)); im.setMatrixAt(i, M); basesM.push(M.clone()); });
-          g.add(im); info.plants.push({ mesh: im, base: basesM });
+          loc.add(im); info.plants.push({ mesh: im, base: basesM });
         });
         if (spec.fruit && gf > 0.55) {
           const f = spec.fruit, n = spots.length * f.n;
           const fg = f.long ? new T.IcosahedronGeometry(1, 0).scale(0.6, 1.6, 0.6) : G.fruit;
           const im = new T.InstancedMesh(fg, mat(f.col), n); const basesM = [];
           let k = 0; spots.forEach(([x, zp], i) => { for (let q = 0; q < f.n; q++) { const a = i * 2.1 + q * 2.4; const rr = 0.25 * gf; M.compose(V.set(x + Math.cos(a) * rr, 0.25 + f.y * gf + (q % 2) * 0.15 * gf, zp + Math.sin(a) * rr), Q.identity(), Sc.setScalar(f.r * (0.6 + 0.4 * gf))); im.setMatrixAt(k++, M); basesM.push(M.clone()); } });
-          g.add(im); info.plants.push({ mesh: im, base: basesM });
+          loc.add(im); info.plants.push({ mesh: im, base: basesM });
         }
       }
       if (inGH) {
-        const spans = Math.max(1, Math.round(r.w / 8)), sw = r.w / spans, hh = Math.min(3.2, 1.6 + sw * 0.2);
-        for (let s = 0; s < spans; s++) {
-          const cx = r.x - r.w / 2 + sw * (s + 0.5);
-          const sh = new T.Mesh(G.shell, glass); sh.scale.set(sw / 2, hh, r.d); sh.position.set(cx, 0.25, r.z); sh.renderOrder = 5; g.add(sh);
-          const nr = Math.max(2, Math.round(r.d / 2.2));
-          for (let q = 0; q <= nr; q++) { const rb = new T.Mesh(G.rib, ribMat); rb.scale.set(sw / 2, hh, 1); rb.position.set(cx, 0.25, r.z - r.d / 2 + q * r.d / nr); rb.castShadow = true; g.add(rb); }
+        const spans = Math.max(1, Math.round(o.len / 8)), sw = o.len / spans, hh = Math.min(3.2, 1.6 + sw * 0.2);
+        for (let k = 0; k < spans; k++) {
+          const cx = -o.len / 2 + sw * (k + 0.5);
+          const sh = new T.Mesh(G.shell, glass); sh.scale.set(sw / 2, hh, o.wid); sh.position.set(cx, 0.25, 0); sh.renderOrder = 5; loc.add(sh);
+          const nr = Math.max(2, Math.round(o.wid / 2.2));
+          for (let q = 0; q <= nr; q++) { const rb = new T.Mesh(G.rib, ribMat); rb.scale.set(sw / 2, hh, 1); rb.position.set(cx, 0.25, -o.wid / 2 + q * o.wid / nr); rb.castShadow = true; loc.add(rb); }
         }
       }
-      // hit areas
-      const addHit = (x, zp, w, d, h) => { const hb = new T.Mesh(G.box, hitMat); hb.scale.set(w, h, d); hb.position.set(x, h / 2, zp); hb.userData.plot = p.plot; g.add(hb); hits.push(hb); };
-      if (p.type === 'border') { addHit(-22.5, -2, 3.5, 84, 6); addHit(22.5, -2, 3.5, 84, 6); addHit(0, -42.5, 46, 3.5, 6); }
-      else addHit(r.x, r.z, r.w, r.d, inGH ? 3.4 : 1.2);
-      // labels
-      const top = inGH ? 4.3 : p.type === 'palms' ? 6.6 : 2.6;
-      if (p.type !== 'border') {
-        if (!bare && p.icon && p.type !== 'palms') { const b = badge(p.icon, p.sample === true); b.position.set(r.x, top + 1.2, r.z); g.add(b); info.sprites.push(b); }
-        const n = numTag(p.plot); n.position.set(r.x, top - 0.6 + (bare ? 0.6 : 0), r.z); g.add(n); info.sprites.push(n);
-      } else { const n = numTag(L('palms_tag')); n.scale.set(2.6, 1.3, 1); n.position.set(-22.5, 7.5, -30); g.add(n); info.sprites.push(n); }
+      if (t === 'palms') palmsAt(loc, gridIn(PL, o, 3.2, 2.4, 1.2, 1.2, true), s.pts.length * 7);
+      if (t === 'palmrow') palmsAt(loc, o.wid < 4.8 ? steps(-o.len / 2 + 1.6, o.len / 2 - 1.6, 3.2).map((u) => [u, 0]) : gridIn(PL, o, 3.2, 3.2, 1.6, 1.6, true), Math.round(o.len));
+      if (t === 'orchard') {
+        gridIn(PL, o, 4, 4, 2, 2, true).slice(0, 800).forEach(([u, v], i) => {
+          add(new T.Mesh(G.cyl, mat(0x6B4E2E)), u, 0.25, v, 0.12, 1.1, 0.12, true);
+          add(new T.Mesh(G.sphere, mat(i % 3 ? 0x4F8A3A : 0x5C9A42)), u, 2.0, v, 1.35, 1.1, 1.35, true);
+        });
+      }
+      if (t === 'pen') {
+        const fl = slab(PL, 0.06, mat(0xCDB07A)); fl.receiveShadow = true; loc.add(fl);
+        PL.forEach((a, i) => {
+          const b = PL[(i + 1) % PL.length], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+          const n = Math.max(1, Math.round(L2 / 2));
+          for (let k = 0; k < n; k++) add(new T.Mesh(G.cyl, mat(0x8A6A44)), a[0] + (b[0] - a[0]) * k / n, 0, a[1] + (b[1] - a[1]) * k / n, 0.07, 1.25, 0.07, true);
+          [0.55, 1.05].forEach((y) => { const r = add(new T.Mesh(G.box, mat(0x9A7A52)), (a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, L2, 0.07, 0.05, true); r.rotation.y = -ang; });
+        });
+        if (o.len > 5 && o.wid > 4) {
+          const x0 = -o.len / 2 + 2.2, z0 = -o.wid / 2 + 1.8;
+          [[-1.5, -1.2], [1.5, -1.2], [-1.5, 1.2], [1.5, 1.2]].forEach(([dx, dz]) => add(new T.Mesh(G.cyl, mat(0x7A5C3A)), x0 + dx * 0.9, 0, z0 + dz * 0.9, 0.08, 2.2, 0.08, true));
+          add(new T.Mesh(G.box, new T.MeshLambertMaterial({ map: roofTex })), x0, 2.25, z0, 3.4, 0.15, 2.8, true);
+          add(new T.Mesh(G.box, mat(0x6F8FA0)), o.len / 2 - 1.6, 0.25, o.wid / 2 - 0.9, 2, 0.4, 0.5, true);
+        }
+      }
+      if (t === 'building') {
+        const wall = slab(PL, 3, mat(0xE8DCC6)); wall.castShadow = true; wall.receiveShadow = true; loc.add(wall);
+        const roof = slab(PL, 0.25, mat(0xCDBB9C)); roof.position.y = 3; roof.castShadow = true; loc.add(roof);
+        add(new T.Mesh(G.box, mat(0x6B4E2E)), 0, 1, o.wid / 2 + 0.02, Math.min(1.1, o.len * 0.3), 2, 0.06, false);
+      }
+      if (t === 'shade') {
+        const iu = Math.max(0.3, o.len / 2 - 0.4), iv = Math.max(0.3, o.wid / 2 - 0.4);
+        [[-iu, -iv], [iu, -iv], [-iu, iv], [iu, iv]].forEach(([x, zz]) => add(new T.Mesh(G.cyl, mat(0x7A5C3A)), x, 0, zz, 0.14, 2.6, 0.14, true));
+        add(new T.Mesh(G.box, new T.MeshLambertMaterial({ map: roofTex })), 0, 2.75, 0, o.len, 0.3, o.wid, true);
+        add(new T.Mesh(G.box, mat(0xD9AE62)), 0, 0.02, 0, o.len * 0.8, 0.05, o.wid * 0.75, false);
+        add(new T.Mesh(G.box, mat(0x8A2432)), 0, 0.04, 0, o.len * 0.77, 0.06, o.wid * 0.7, false);
+      }
+      if (t === 'water') {
+        const edge = slab(PL, 0.3, mat(0xC9B48C)); edge.receiveShadow = true; loc.add(edge);
+        const ku = Math.max(0.5, 1 - 0.3 / (o.len / 2)), kv = Math.max(0.3, 1 - 0.3 / (o.wid / 2));
+        const w = slab(PL.map(([u, v]) => [u * ku, v * kv]), 0.04, new T.MeshStandardMaterial({ color: lin(0x3E9FB8), roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.9 })); w.position.y = 0.3; loc.add(w);
+      }
+      if (t === 'road' || t === 'gate') { const r = slab(PL, 0.03, mat(0x9E9A90)); r.receiveShadow = true; loc.add(r); }
+      if (t === 'gate') {
+        [-1, 1].forEach((k) => { add(new T.Mesh(G.box, mat(0xD8C7A8)), k * Math.max(0.6, o.len / 2 - 0.3), 1.2, 0, 0.6, 2.4, 0.6, true); add(new T.Mesh(G.box, mat(0xBFA77F)), k * Math.max(0.6, o.len / 2 - 0.3), 2.45, 0, 0.75, 0.15, 0.75, true); });
+      }
+      // tap area and labels
+      if (p) {
+        const h = inGH ? 3.4 : t === 'palms' || t === 'orchard' ? 3 : 1.2;
+        const hb = new T.Mesh(G.box, hitMat); hb.scale.set(o.len, h, o.wid); hb.position.set(0, h / 2, 0); hb.userData.plot = p.plot; loc.add(hb); hits.push(hb);
+        const top = inGH ? 4.3 : t === 'palms' ? 6.6 : t === 'orchard' ? 4.2 : 2.6;
+        if (!bare && p.icon && t !== 'palms') { const b = badge(p.icon, p.sample === true); b.position.set(o.cx, top + 1.2, o.cz); g.add(b); info.sprites.push(b); }
+        const n = numTag(t === 'palms' ? '🌴 ' + p.plot : p.plot); n.position.set(o.cx, top - 0.6 + (bare ? 0.6 : 0), o.cz); g.add(n); info.sprites.push(n);
+      } else if (t === 'gate' || s.name) {
+        const n = numTag(s.name || L('entrance')); const k = 1.3 / n.scale.y; n.scale.multiplyScalar(k); n.position.set(o.cx, t === 'building' ? 4.6 : 3.4, o.cz); g.add(n); info.sprites.push(n);
+      }
       return info;
     }
     const sig = (p) => [p.status, p.crop, p.icon, p.planted, p.harvest, p.sample, p.type, LANG].join('|');
-    function sync(rows) {
+    function drop(k) {
+      const cur = groups[k]; if (!cur) return; scene.remove(cur.group);
+      cur.group.traverse((o) => { const i = hits.indexOf(o); if (i >= 0) hits.splice(i, 1); if (o.isInstancedMesh && o.dispose) o.dispose(); if (o.geometry && o.geometry.type === 'ExtrudeGeometry') o.geometry.dispose(); });
+      delete groups[k];
+    }
+    function sync(rows, lay) {
+      const key = lay.w + 'x' + lay.d;
+      if (key !== layKey) { layKey = key; BW = lay.w; BD = lay.d; buildStatics(); Object.keys(groups).forEach(drop); C.tx = 0; C.tz = 0; }
       const seen = {};
-      rows.forEach((p) => {
-        seen[p.plot] = 1; const s = sig(p); const cur = groups[p.plot];
-        if (cur && cur.sig === s) return;
-        if (cur) { scene.remove(cur.group); cur.group.traverse((o) => { const i = hits.indexOf(o); if (i >= 0) hits.splice(i, 1); if (o.isInstancedMesh) o.dispose && o.dispose(); }); }
-        const info = plotGroup(p); if (!info) return; info.sig = s; groups[p.plot] = info; scene.add(info.group);
+      lay.shapes.forEach((s) => {
+        const p = isPlotT(s.type) ? rows.find((r) => r.plot === s.plot) : null;
+        if (isPlotT(s.type) && !p) return;
+        const k = p ? p.plot : 'f:' + s.id; seen[k] = 1;
+        const sg = JSON.stringify(s.pts) + '|' + s.type + '|' + (s.name || '') + '|' + (p ? sig(p) : LANG);
+        if (groups[k] && groups[k].sig === sg) return;
+        drop(k); const info = shapeGroup(s, p); info.sig = sg; groups[k] = info; scene.add(info.group);
       });
-      Object.keys(groups).forEach((k) => { if (!seen[k]) { scene.remove(groups[k].group); delete groups[k]; } });
+      Object.keys(groups).forEach((k) => { if (!seen[k]) drop(k); });
     }
 
     // camera control
-    const C = { active: false, tx: 0, tz: 3, zoom: 1, yaw: 0, focus: null, dragging: false, pos: new T.Vector3(0, 120, 90), look: new T.Vector3(0, 0, 0), hinted: false };
+    const C = { active: false, tx: 0, tz: 0, zoom: 1, yaw: 0, focus: null, dragging: false, pos: new T.Vector3(0, 120, 90), look: new T.Vector3(0, 0, 0), hinted: false };
     let W0 = 300, H0 = 500, sheetH = 0;
     function fitDist() {
       const el = 62 * Math.PI / 180, vf = camera.fov * Math.PI / 180, a = W0 / H0, hf = 2 * Math.atan(Math.tan(vf / 2) * a);
-      return Math.max(27 / Math.tan(hf / 2), (98 * Math.sin(el) / 2 + 8) / Math.tan(vf / 2)) * 1.04;
+      return Math.max((BW / 2 + 3) / Math.tan(hf / 2), ((BD + 2) * Math.sin(el) / 2 + 8) / Math.tan(vf / 2)) * 1.04;
     }
     function desired() {
       if (C.focus && groups[C.focus]) {
-        const r = LY[C.focus];
-        if (C.focus === 'B') { const d = 34, el = 0.55; return { look: new T.Vector3(-20, 2, -10), pos: new T.Vector3(-20 + Math.sin(C.yaw - 0.9) * Math.cos(el) * d, Math.sin(el) * d, -10 + Math.cos(C.yaw - 0.9) * Math.cos(el) * d) }; }
-        const size = Math.max(r.w * 0.75, r.d * 1.2), d = size * 0.85 + 8, el = 0.92;
-        return { look: new T.Vector3(r.x, 0.8, r.z), pos: new T.Vector3(r.x + Math.sin(C.yaw) * Math.cos(el) * d, Math.sin(el) * d + 1, r.z + Math.cos(C.yaw) * Math.cos(el) * d) };
+        const r = groups[C.focus].o;
+        const size = Math.max(r.len * 0.75, r.wid * 1.2), d = size * 0.85 + 8, el = 0.92;
+        return { look: new T.Vector3(r.cx, 0.8, r.cz), pos: new T.Vector3(r.cx + Math.sin(C.yaw) * Math.cos(el) * d, Math.sin(el) * d + 1, r.cz + Math.cos(C.yaw) * Math.cos(el) * d) };
       }
       const el = 62 * Math.PI / 180, d = fitDist() * C.zoom;
       return { look: new T.Vector3(C.tx, 0, C.tz), pos: new T.Vector3(C.tx, Math.sin(el) * d, C.tz + Math.cos(el) * d) };
     }
-
     let host = null, last = performance.now(), running = false, hintEl = null, backEl = null, lockEl = null, coverEl = null;
     function activate(on) { C.active = !!on; if (!host) return; host.classList.toggle('active', C.active); if (lockEl) lockEl.hidden = !C.active; if (coverEl) coverEl.hidden = C.active || !!C.focus; if (hintEl) hintEl.hidden = !C.active || C.hinted; }
     function frame(now) {
@@ -1002,7 +1122,7 @@ tbody tr{cursor:pointer}
       const D = desired(); const k = reduce ? 1 : 1 - Math.exp(-dt * 3.2);
       C.pos.lerp(D.pos, k); C.look.lerp(D.look, k);
       camera.position.copy(C.pos); camera.lookAt(C.look);
-      const showTags = !C.focus; Object.keys(groups).forEach((id) => { groups[id].sprites.forEach((s) => { s.visible = showTags; }); }); entrance.visible = showTags;
+      const showTags = !C.focus; Object.keys(groups).forEach((id) => { groups[id].sprites.forEach((s) => { s.visible = showTags; }); });
       const sel = C.focus && groups[C.focus];
       if (sel && !reduce) {
         const t = now / 1000;
@@ -1039,7 +1159,7 @@ tbody tr{cursor:pointer}
         if (!C.hinted && downAt && downAt.moved > 20) { C.hinted = true; hintEl.hidden = true; }
         if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; C.zoom = Math.max(0.3, Math.min(1.25, zoom0 * pinch0 / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)))); return; }
         if (C.focus) { C.yaw -= dx * 0.008; return; }
-        const s = fitDist() * C.zoom / H0 * 0.9; C.tx = Math.max(-22, Math.min(22, C.tx - dx * s)); C.tz = Math.max(-42, Math.min(44, C.tz - dy * s * 1.6));
+        const s = fitDist() * C.zoom / H0 * 0.9; C.tx = Math.max(-BW / 2, Math.min(BW / 2, C.tx - dx * s)); C.tz = Math.max(-BD / 2, Math.min(BD / 2, C.tz - dy * s * 1.6));
       });
       const up = (e) => {
         ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null;
@@ -1061,11 +1181,11 @@ tbody tr{cursor:pointer}
       if (C.focus) resetSway(C.focus);
       if (id && !C.focus) C.yaw = 0;
       C.focus = id;
-      if (!id) { const r = C.look; C.tx = Math.max(-22, Math.min(22, r.x)); C.tz = Math.max(-42, Math.min(44, r.z)); }
+      if (!id) { const r = C.look; C.tx = Math.max(-BW / 2, Math.min(BW / 2, r.x)); C.tz = Math.max(-BD / 2, Math.min(BD / 2, r.z)); }
       if (backEl) backEl.hidden = !id;
       if (id) activate(true); else if (coverEl) coverEl.hidden = C.active;
     }
-    function relabel() { placeEntrance(); if (backEl) backEl.textContent = L('back'); if (hintEl) hintEl.textContent = L('hint3d'); if (lockEl) lockEl.textContent = L('done'); if (coverEl) coverEl.textContent = L('tapcover'); }
+    function relabel() { if (backEl) backEl.textContent = L('back'); if (hintEl) hintEl.textContent = L('hint3d'); if (lockEl) lockEl.textContent = L('done'); if (coverEl) coverEl.textContent = L('tapcover'); }
     return { mount, sync, setFocus, relabel, host: () => host };
   })();
 
@@ -1591,12 +1711,334 @@ tbody tr{cursor:pointer}
   }
 
   function renderMap() {
+    if (MED) return; // the editor covers the map; it is redrawn when the editor closes
     if (!F3) return renderMap2D();
     const box = $('mapbox');
-    if (!S.loaded || !S.rows.length) { box.classList.remove('mapbox3d'); box.replaceChildren(el('p', 'muted', S.loadErr ? L(S.loadErr) : (!S.loaded ? (S.slow ? L('unreachable') : L('loading')) : L('noplots')))); return; }
-    F3.mount(box); F3.sync(S.rows); F3.setFocus(S.sel);
+    if (!S.loaded || !S.layoutLoaded) { box.classList.remove('mapbox3d'); box.replaceChildren(el('p', 'muted', S.loadErr ? L(S.loadErr) : (S.slow ? L('unreachable') : L('loading')))); return; }
+    const lay = curLayout(); mapLegend(lay);
+    if (!lay || !lay.shapes.length) { mapEmpty(box); return; }
+    F3.mount(box); F3.sync(S.rows, lay); F3.setFocus(S.sel);
     box.querySelectorAll('.pop').forEach((n) => n.remove());
     if (S.sel) { const p = S.rows.find((r) => r.plot === S.sel); if (p) popup(box, null, p, null); }
+  }
+
+  // ---------- map editor: the owner draws the farm with a finger; Claude tidies it into the 3D map ----------
+  let MED = null;
+  const mt = (a, e) => (ar() ? a : e);
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const LINE_W = { palmrow: 2.4, road: 5, water: 1.2 };
+  function openMapEditor() {
+    if (MED || S.worker || !S.db) return;
+    const base = curLayout();
+    const lay = base && base.shapes.length ? { w: base.w, d: base.d, shapes: base.shapes.map((s) => ({ id: s.id, type: s.type, plot: s.plot || null, from: s.plot || null, name: s.name || '', pts: s.pts.map((q) => q.slice()) })) } : { w: 60, d: 100, shapes: [] };
+    MED = { lay, sel: null, mode: 'draw', type: 'open', hist: [], photo: null, photoDirty: false, op: 0.6, busy: false, msg: '', settings: !lay.shapes.length, view: null, changed: false };
+    const root = el('div', 'medit'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', mt('رسم المزرعة', 'Draw the farm'));
+    const head = el('div', 'mehead');
+    const ttl = el('b', '', '✏️ ' + mt('خريطة المزرعة', 'Farm map'));
+    const bt = (txt, lab, fn) => { const b = el('button', 'btn sm', txt); b.type = 'button'; b.setAttribute('aria-label', lab); b.addEventListener('click', fn); return b; };
+    MED.undoBtn = bt('↶', mt('تراجع', 'Undo'), undo);
+    head.append(ttl, el('span', 'sp'), MED.undoBtn, bt('⚙️', mt('الحجم والصورة', 'Size and photo'), () => { MED.settings = !MED.settings; MED.sel = null; drawPanel(); }), bt('✕', mt('إغلاق', 'Close'), closeMapEditor));
+    const stage = el('div', 'mestage');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); stage.append(svg);
+    const msg = el('div', 'memsg'); msg.hidden = true; stage.append(msg);
+    const panel = el('div', 'mepanel');
+    root.append(head, stage, panel); document.body.append(root); document.body.style.overflow = 'hidden';
+    Object.assign(MED, { root, stage, svg, msgEl: msg, panel });
+    new ResizeObserver(() => { if (MED) { if (!MED.view) fitView(); drawMap(); } }).observe(stage);
+    bindStage();
+    S.db.doc('data/farm/map/photo').get().then((d) => { if (MED && d.exists && d.data().data && !MED.photoDirty) { MED.photo = d.data().data; drawMap(); drawPanel(); } }).catch(() => {});
+    fitView(); drawMap(); drawPanel();
+    say(MED.settings ? '' : mt('ارسم حول كل أرض بإصبعك. اختر النوع من الأسفل.', 'Draw around each plot with your finger. Pick the type below.'));
+  }
+  function closeMapEditor(force) {
+    if (!MED) return;
+    if (force !== true && MED.changed && !confirm(mt('ستضيع التغييرات غير المحفوظة. إغلاق؟', 'Unsaved changes will be lost. Close?'))) return;
+    MED.root.remove(); MED = null; document.body.style.overflow = ''; renderMap();
+  }
+  function say(t, ms) { if (!MED) return; MED.msgEl.textContent = t || ''; MED.msgEl.hidden = !t; clearTimeout(MED.msgT); if (t && ms) MED.msgT = setTimeout(() => { if (MED) MED.msgEl.hidden = true; }, ms); }
+  function snap() { MED.hist.push(JSON.stringify(MED.lay)); if (MED.hist.length > 50) MED.hist.shift(); MED.changed = true; }
+  function undo() { if (!MED.hist.length) return; MED.lay = JSON.parse(MED.hist.pop()); if (MED.sel && !MED.lay.shapes.some((s) => s.id === MED.sel)) MED.sel = null; drawMap(); drawPanel(); }
+  const selShape = () => MED.sel && MED.lay.shapes.find((s) => s.id === MED.sel);
+  function nextPlot() { let m = 0; S.rows.concat(MED ? MED.lay.shapes : []).forEach((r) => { const n = parseInt(r.plot, 10); if (n > m && String(n) === String(r.plot)) m = n; }); return String(m + 1); }
+
+  // view: centre (metres) and metres per screen pixel
+  function fitView() { const r = MED.stage.getBoundingClientRect(); if (!r.width) return; const k = Math.max((MED.lay.w + 8) / r.width, (MED.lay.d + 8) / r.height); MED.view = { cx: MED.lay.w / 2, cz: MED.lay.d / 2, k }; }
+  function toM(e) { const r = MED.svg.getBoundingClientRect(), v = MED.view; return [v.cx + (e.clientX - r.left - r.width / 2) * v.k, v.cz + (e.clientY - r.top - r.height / 2) * v.k]; }
+  const NS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, at, par) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (par) par.append(n); return n; };
+  function drawMap() {
+    if (!MED || !MED.view) return;
+    const { svg, lay, view } = MED; const r = svg.getBoundingClientRect(); const vw = r.width * view.k, vh = r.height * view.k;
+    svg.setAttribute('viewBox', [view.cx - vw / 2, view.cz - vh / 2, vw, vh].join(' ')); svg.replaceChildren();
+    const px = view.k; // one screen pixel, in metres
+    sv('rect', { x: 0, y: 0, width: lay.w, height: lay.d, fill: '#EFE2C2', stroke: '#9A8760', 'stroke-width': px * 1.5 }, svg);
+    if (MED.photo) sv('image', { href: MED.photo, x: 0, y: 0, width: lay.w, height: lay.d, preserveAspectRatio: 'none', opacity: MED.op }, svg);
+    const step = px * 40 > 10 ? 50 : px * 40 > 5 ? 10 : 5;
+    const gr = sv('g', { stroke: 'rgba(90,70,40,.18)', 'stroke-width': px }, svg);
+    for (let x = 0; x <= lay.w + 1e-6; x += step) sv('line', { x1: x, y1: 0, x2: x, y2: lay.d }, gr);
+    for (let z = 0; z <= lay.d + 1e-6; z += step) sv('line', { x1: 0, y1: z, x2: lay.w, y2: z }, gr);
+    sv('text', { x: 0.5, y: -px * 6, 'font-size': px * 12, fill: '#6B5A3E' }, svg).textContent = lay.w + ' × ' + lay.d + mt(' م · المربع ', ' m · square ') + step + mt(' م', ' m');
+    const fs = px * 13;
+    lay.shapes.forEach((s) => {
+      const sel = s.id === MED.sel;
+      const g = sv('g', { 'data-s': s.id, style: 'cursor:pointer' }, svg);
+      sv('polygon', { points: s.pts.map((q) => q.join(',')).join(' '), fill: MAPT[s.type].c, 'fill-opacity': MED.photo ? 0.72 : 0.95, stroke: sel ? '#FFB300' : 'rgba(50,35,15,.55)', 'stroke-width': px * (sel ? 3 : 1.2) }, g);
+      const [cx, cz] = GEO.cen(s.pts);
+      const lab = (isPlotT(s.type) ? s.plot || '?' : s.name) || '';
+      const t = sv('text', { x: cx, y: cz, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': fs, 'font-weight': 700, fill: '#2E2414', 'paint-order': 'stroke', stroke: 'rgba(255,255,255,.9)', 'stroke-width': px * 3, 'pointer-events': 'none' }, g);
+      t.textContent = MAPT[s.type].ic + (lab ? ' ' + lab : '');
+    });
+    const s = selShape();
+    if (s) s.pts.forEach((q, i) => sv('circle', { cx: q[0], cy: q[1], r: px * 11, fill: '#fff', stroke: '#FFB300', 'stroke-width': px * 3, 'data-v': i, style: 'cursor:grab' }, svg));
+    MED.live = sv('polyline', { fill: 'none', stroke: MAPT[MED.type].c, 'stroke-width': px * 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', points: '' }, svg);
+    MED.undoBtn.disabled = !MED.hist.length;
+  }
+
+  // a finger stroke becomes a clean shape: a straight rectangle, a strip, or (if clearly not boxy) a simplified outline
+  function snapAng(a, skipId) {
+    const cands = [0].concat(MED.lay.shapes.filter((s) => s.id !== skipId && GEO.isRect(s.pts)).map((s) => GEO.obb(s.pts).ang));
+    const q = Math.PI / 2;
+    for (const c of cands) { let d = (a - c) % q; if (d > q / 2) d -= q; if (d < -q / 2) d += q; if (Math.abs(d) < 8 * Math.PI / 180) return a - d; }
+    return a;
+  }
+  function strokeShape(P, type) {
+    const o = GEO.obb(P); if (o.len < 1) return null;
+    let pl = 0; for (let i = 1; i < P.length; i++) pl += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+    const gap = Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]);
+    const closed = gap < Math.max(2, 0.3 * Math.hypot(o.len, o.wid)) && pl > 2 * o.len;
+    const lw = LINE_W[type];
+    if (lw && (!closed || o.wid < lw * 1.8)) return GEO.rect(o.cx, o.cz, Math.max(o.len, 2), o.wid < lw * 1.8 ? lw : o.wid, snapAng(o.ang));
+    if (closed) {
+      const sp = GEO.simplify(P.concat([P[0]]), Math.max(0.4, Math.min(o.len, o.wid) * 0.1)).slice(0, -1);
+      if (sp.length >= 4 && GEO.area(sp) < 0.78 * o.len * o.wid) return sp.map((q) => [r2(q[0]), r2(q[1])]);
+    }
+    return GEO.rect(o.cx, o.cz, Math.max(o.len, 1), Math.max(o.wid, 1), snapAng(o.ang)).map((q) => [r2(q[0]), r2(q[1])]);
+  }
+  function shapeAt(m) { const L2 = MED.lay.shapes; for (let i = L2.length - 1; i >= 0; i--) if (inside(L2[i].pts, m[0], m[1])) return L2[i]; return null; }
+  function addShape(pts, type) {
+    snap();
+    const s = { id: 's' + Math.random().toString(36).slice(2, 9), type, plot: isPlotT(type) ? nextPlot() : null, from: null, name: '', pts };
+    MED.lay.shapes.push(s); MED.sel = s.id; drawMap(); drawPanel();
+    say(mt('تمت إضافة ' + mtName(type) + '. غيّر النوع أو الرقم من الأسفل إن أردت.', mtName(type) + ' added. Change its type or number below if needed.'), 3500);
+  }
+  // corner drag: a rectangle stays a rectangle (the opposite corner stays put)
+  function moveCorner(s, i, m) {
+    if (GEO.isRect(s.pts)) {
+      const o = GEO.obb(s.pts), c = Math.cos(o.ang), sn = Math.sin(o.ang);
+      const L_ = ([x, z]) => [x * c + z * sn, -x * sn + z * c], W_ = ([u, v]) => [r2(u * c - v * sn), r2(u * sn + v * c)];
+      const op = L_(s.pts[(i + 2) % 4]), nw = L_(m); const A = W_([nw[0], op[1]]), B = W_([op[0], nw[1]]);
+      const nb = s.pts[(i + 1) % 4]; const dA = Math.hypot(A[0] - nb[0], A[1] - nb[1]), dB = Math.hypot(B[0] - nb[0], B[1] - nb[1]);
+      const pts = s.pts.slice(); pts[i] = W_(nw); pts[(i + 1) % 4] = dA <= dB ? A : B; pts[(i + 3) % 4] = dA <= dB ? B : A; s.pts = pts;
+    } else s.pts[i] = [r2(m[0]), r2(m[1])];
+  }
+  function bindStage() {
+    const { svg } = MED; const ptrs = new Map(); let act = null;
+    const mid = () => { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; };
+    svg.addEventListener('pointerdown', (e) => {
+      if (!MED || MED.busy || MED.settings) return;
+      e.preventDefault(); svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptrs.size === 2) { if (act && act.kind === 'draw') MED.live.setAttribute('points', ''); if (act && act.snap) { MED.lay = JSON.parse(act.snap); } const md = mid(); act = { kind: 'pinch', d0: md.d, k0: MED.view.k, m0: toM({ clientX: md.x, clientY: md.y }) }; drawMap(); return; }
+      if (ptrs.size > 2) return;
+      const m = toM(e); const tg = e.target; const s = selShape();
+      if (tg.dataset && tg.dataset.v != null && s) { act = { kind: 'vertex', i: +tg.dataset.v, snap: JSON.stringify(MED.lay), moved: false }; return; }
+      const hitS = tg.closest && tg.closest('[data-s]');
+      if (MED.mode === 'move') {
+        if (hitS) { MED.sel = hitS.dataset.s; act = { kind: 'move', last: m, snap: JSON.stringify(MED.lay), moved: false }; drawMap(); drawPanel(); }
+        else act = { kind: 'pan', x: e.clientX, y: e.clientY, moved: 0 };
+        return;
+      }
+      act = { kind: 'draw', pts: [m], x: e.clientX, y: e.clientY, moved: 0 };
+    });
+    svg.addEventListener('pointermove', (e) => {
+      const pr = ptrs.get(e.pointerId); if (!pr || !act) return; pr.x = e.clientX; pr.y = e.clientY;
+      if (act.kind === 'pinch' && ptrs.size === 2) {
+        const md = mid(), r = svg.getBoundingClientRect(); MED.view.k = Math.max(0.01, Math.min(5, act.k0 * act.d0 / Math.max(20, md.d)));
+        MED.view.cx = act.m0[0] - (md.x - r.left - r.width / 2) * MED.view.k; MED.view.cz = act.m0[1] - (md.y - r.top - r.height / 2) * MED.view.k; drawMap(); return;
+      }
+      const m = toM(e);
+      if (act.kind === 'draw') { act.moved = Math.max(act.moved, Math.hypot(e.clientX - act.x, e.clientY - act.y)); const l = act.pts[act.pts.length - 1]; if (Math.hypot(m[0] - l[0], m[1] - l[1]) > MED.view.k * 3) { act.pts.push(m); MED.live.setAttribute('points', act.pts.map((q) => q.join(',')).join(' ')); } }
+      else if (act.kind === 'pan') { act.moved += Math.abs(e.clientX - act.x) + Math.abs(e.clientY - act.y); MED.view.cx -= (e.clientX - act.x) * MED.view.k; MED.view.cz -= (e.clientY - act.y) * MED.view.k; act.x = e.clientX; act.y = e.clientY; drawMap(); }
+      else if (act.kind === 'move') { const s = selShape(); if (!s) return; const dx = m[0] - act.last[0], dz = m[1] - act.last[1]; act.last = m; s.pts = s.pts.map((q) => [r2(q[0] + dx), r2(q[1] + dz)]); act.moved = true; drawMap(); }
+      else if (act.kind === 'vertex') { const s = selShape(); if (!s) return; moveCorner(s, act.i, m); act.moved = true; drawMap(); }
+    });
+    const up = (e) => {
+      if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+      if (!act) return;
+      if (act.kind === 'pinch') { if (ptrs.size === 0) act = null; return; }
+      const a = act; act = null;
+      if (e.type === 'pointercancel') { MED.live.setAttribute('points', ''); return; }
+      if (a.kind === 'draw') {
+        MED.live.setAttribute('points', '');
+        if (a.moved < 10 || a.pts.length < 3) { const s = shapeAt(a.pts[0]); MED.sel = s ? s.id : null; drawMap(); drawPanel(); return; }
+        const pts = strokeShape(a.pts, MED.type); if (pts) addShape(pts, MED.type);
+      } else if (a.kind === 'pan') { if (a.moved < 6) { MED.sel = null; drawMap(); drawPanel(); } }
+      else if ((a.kind === 'move' || a.kind === 'vertex') && a.moved) { MED.hist.push(a.snap); MED.changed = true; drawMap(); drawPanel(); }
+    };
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+    svg.addEventListener('wheel', (e) => { e.preventDefault(); const m0 = toM(e), r = svg.getBoundingClientRect(); MED.view.k = Math.max(0.01, Math.min(5, MED.view.k * (1 + e.deltaY * 0.0015))); MED.view.cx = m0[0] - (e.clientX - r.left - r.width / 2) * MED.view.k; MED.view.cz = m0[1] - (e.clientY - r.top - r.height / 2) * MED.view.k; drawMap(); }, { passive: false });
+  }
+
+  function typeChips(cur, onPick) {
+    const row = el('div', 'metypes');
+    Object.keys(MAPT).forEach((t) => { const c = el('button', 'chip', MAPT[t].ic + ' ' + mtName(t)); c.type = 'button'; c.setAttribute('aria-pressed', String(t === cur)); c.addEventListener('click', () => onPick(t)); row.append(c); });
+    return row;
+  }
+  function drawPanel() {
+    if (!MED) return; const P = MED.panel; P.replaceChildren();
+    const btn = (txt, cls, fn) => { const b = el('button', 'btn' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.disabled = MED.busy; b.addEventListener('click', fn); return b; };
+    if (MED.settings) {
+      if (!MED.lay.shapes.length) P.append(el('p', 'note', mt('ارسم مزرعتك كأنك ترسم على ورقة: مرّر إصبعك حول كل أرض أو بيت محمي أو حظيرة، واختر نوعها. بعدها اضغط ✨ وسيرتّب المساعد الرسم ويحوّله إلى مجسّم ثلاثي الأبعاد. يمكنك وضع صورة المزرعة من فوق (لقطة شاشة من خرائط Google بوضع القمر الصناعي) لترسم فوقها.', 'Draw your farm as if on paper: run your finger around each plot, greenhouse or pen and pick its type. Then press ✨ and the assistant tidies the drawing into a 3D model. You can put a photo of the farm from above (a screenshot from Google Maps satellite view) underneath to trace over.')));
+      const num = (lab, key) => { const f = el('label', 'mefield'); f.append(el('span', '', lab)); const i = el('input'); i.type = 'number'; i.min = '5'; i.max = '3000'; i.inputMode = 'decimal'; i.value = MED.lay[key]; i.addEventListener('change', () => { const v = Math.round(+i.value); if (v >= 5 && v <= 3000) { snap(); MED.lay[key] = v; fitView(); drawMap(); } else i.value = MED.lay[key]; }); f.append(i); return f; };
+      const sz = el('div', 'merow'); sz.append(num(mt('عرض المزرعة (متر، شرق-غرب)', 'Farm width (m, east-west)'), 'w'), num(mt('طول المزرعة (متر، شمال-جنوب)', 'Farm length (m, north-south)'), 'd')); P.append(sz);
+      const ph = el('div', 'merow');
+      const fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.hidden = true;
+      fi.addEventListener('change', async () => { const f = fi.files && fi.files[0]; fi.value = ''; if (!f) return; try { const r = await photoData(f); MED.photo = r.url; MED.photoDirty = true; MED.changed = true; snap(); MED.lay.d = Math.max(5, Math.round(MED.lay.w * r.ratio)); fitView(); drawMap(); drawPanel(); } catch (e) { say(mt('تعذّر فتح الصورة', 'Could not open the photo'), 3000); } });
+      ph.append(fi, btn('📷 ' + (MED.photo ? mt('تغيير الصورة', 'Change photo') : mt('صورة المزرعة من فوق', 'Photo from above')), '', () => fi.click()));
+      if (MED.photo) {
+        ph.append(btn('🗑 ' + mt('إزالة الصورة', 'Remove photo'), '', () => { MED.photo = null; MED.photoDirty = true; MED.changed = true; drawMap(); drawPanel(); }));
+        const op = el('input'); op.type = 'range'; op.min = '0.15'; op.max = '1'; op.step = '0.05'; op.value = MED.op; op.setAttribute('aria-label', mt('وضوح الصورة', 'Photo strength')); op.addEventListener('input', () => { MED.op = +op.value; drawMap(); }); ph.append(op);
+        P.append(ph, el('p', 'note', mt('بعد وضع الصورة اكتب عرض المزرعة الحقيقي بالمتر حتى تكون المقاسات صحيحة.', 'After adding the photo, enter the farm\'s real width in metres so sizes come out right.')));
+      } else P.append(ph);
+      P.append(btn(MED.lay.shapes.length ? mt('✓ تم', '✓ Done') : mt('✏️ ابدأ الرسم', '✏️ Start drawing'), 'main big', () => { MED.settings = false; drawPanel(); say(mt('ارسم حول كل أرض بإصبعك. اختر النوع من الأسفل.', 'Draw around each plot with your finger. Pick the type below.'), 4000); }));
+      return;
+    }
+    const s = selShape();
+    if (s) {
+      const o = GEO.obb(s.pts);
+      P.append(el('div', 'mesel', MAPT[s.type].ic + ' ' + mtName(s.type) + ' · ≈ ' + Math.round(o.len * 10) / 10 + ' × ' + Math.round(o.wid * 10) / 10 + mt(' م', ' m') + ' · ' + fmtNum(Math.round(GEO.area(s.pts))) + mt(' م²', ' m²')));
+      P.append(typeChips(s.type, (t) => { if (t === s.type) return; snap(); const wasPlot = isPlotT(s.type); s.type = t; if (isPlotT(t) && !wasPlot) s.plot = s.plot || nextPlot(); if (!isPlotT(t)) s.plot = null; drawMap(); drawPanel(); }));
+      const f = el('label', 'mefield'); f.append(el('span', '', isPlotT(s.type) ? mt('رقم الأرض', 'Plot number') : mt('الاسم (اختياري)', 'Name (optional)')));
+      const inp = el('input'); inp.value = isPlotT(s.type) ? s.plot || '' : s.name || ''; inp.maxLength = isPlotT(s.type) ? 8 : 24; if (isPlotT(s.type)) inp.inputMode = 'numeric';
+      inp.addEventListener('focus', () => { inp.dataset.snap = JSON.stringify(MED.lay); });
+      inp.addEventListener('input', () => { if (isPlotT(s.type)) s.plot = inp.value.trim(); else s.name = inp.value.trim(); drawMap(); });
+      inp.addEventListener('change', () => { if (inp.dataset.snap) { MED.hist.push(inp.dataset.snap); MED.changed = true; MED.undoBtn.disabled = false; } });
+      f.append(inp); P.append(f);
+      const rot = (deg) => () => { snap(); const [cx, cz] = GEO.cen(s.pts), a = deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a); s.pts = s.pts.map(([x, z]) => [r2(cx + (x - cx) * c - (z - cz) * sn), r2(cz + (x - cx) * sn + (z - cz) * c)]); drawMap(); drawPanel(); };
+      const row = el('div', 'merow');
+      row.append(btn('⟲', 'sm', rot(-5)), btn('⟳', 'sm', rot(5)),
+        btn('⧉ ' + mt('نسخة بجانبها', 'Copy next to it'), '', () => { snap(); const dv = o.wid + 0.6, nx = -Math.sin(o.ang) * dv, nz = Math.cos(o.ang) * dv; const c2 = { id: 's' + Math.random().toString(36).slice(2, 9), type: s.type, plot: isPlotT(s.type) ? nextPlot() : null, from: null, name: '', pts: s.pts.map(([x, z]) => [r2(x + nx), r2(z + nz)]) }; MED.lay.shapes.push(c2); MED.sel = c2.id; drawMap(); drawPanel(); }),
+        btn('🗑 ' + mt('حذف', 'Delete'), 'danger', () => { snap(); MED.lay.shapes = MED.lay.shapes.filter((x) => x.id !== s.id); MED.sel = null; drawMap(); drawPanel(); }),
+        btn('✓ ' + mt('تم', 'Done'), 'main', () => { MED.sel = null; drawMap(); drawPanel(); }));
+      P.append(row, el('p', 'note', mt('اسحب الشكل لتحريكه، واسحب الدوائر في الزوايا لتغيير حجمه.', 'Drag the shape to move it; drag the corner circles to resize it.')));
+      return;
+    }
+    const seg = el('div', 'meseg');
+    [['draw', '✏️ ' + mt('ارسم', 'Draw')], ['move', '✋ ' + mt('حرّك وعدّل', 'Move & edit')]].forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(MED.mode === k)); b.addEventListener('click', () => { MED.mode = k; drawPanel(); say(k === 'draw' ? mt('ارسم بإصبع واحد، وكبّر بإصبعين.', 'Draw with one finger; zoom with two.') : mt('اضغط على شكل لتعديله، أو اسحب لتحريك الخريطة.', 'Tap a shape to edit it, or drag to move the map.'), 3000); }); seg.append(b); });
+    P.append(seg);
+    if (MED.mode === 'draw') { P.append(el('div', 'note', mt('ماذا سترسم الآن؟', 'What are you drawing now?')), typeChips(MED.type, (t) => { MED.type = t; drawMap(); drawPanel(); })); }
+    const n = MED.lay.shapes.length;
+    const row = el('div', 'merow');
+    row.append(btn('💾 ' + mt('حفظ كما هي', 'Save as drawn'), '', () => finishMap(false)), btn('✨ ' + mt('رتّبها وحوّلها 3D', 'Tidy it & make 3D'), 'main', () => finishMap(true)));
+    if (n) P.append(row);
+    if (MED.msg) P.append(el('p', MED.msgErr ? 'err' : 'note', MED.msg));
+  }
+  async function photoData(file) {
+    const bmp = await createImageBitmap(file); const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    let q = 0.72, url; do { url = c.toDataURL('image/jpeg', q); q -= 0.12; } while (url.length > 800000 && q > 0.2);
+    return { url, ratio: bmp.height / bmp.width };
+  }
+  // the drawing as a picture, for Claude to look at
+  function sketchBlob(lay) {
+    const k = 900 / Math.max(lay.w, lay.d), c = document.createElement('canvas'); c.width = Math.round(lay.w * k) + 40; c.height = Math.round(lay.d * k) + 40;
+    const x = c.getContext('2d'); x.fillStyle = '#F4EAD2'; x.fillRect(0, 0, c.width, c.height); x.translate(20, 20);
+    x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 1; for (let i = 0; i <= lay.w; i += 10) { x.beginPath(); x.moveTo(i * k, 0); x.lineTo(i * k, lay.d * k); x.stroke(); } for (let i = 0; i <= lay.d; i += 10) { x.beginPath(); x.moveTo(0, i * k); x.lineTo(lay.w * k, i * k); x.stroke(); }
+    lay.shapes.forEach((s) => { x.beginPath(); s.pts.forEach((q, i) => (i ? x.lineTo(q[0] * k, q[1] * k) : x.moveTo(q[0] * k, q[1] * k))); x.closePath(); x.fillStyle = MAPT[s.type].c; x.globalAlpha = 0.85; x.fill(); x.globalAlpha = 1; x.strokeStyle = '#3a2c18'; x.stroke(); const [cx, cz] = GEO.cen(s.pts); x.fillStyle = '#000'; x.font = 'bold 14px sans-serif'; x.textAlign = 'center'; x.fillText(s.id + ' ' + s.type, cx * k, cz * k); });
+    return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
+  }
+  async function tidyWithAI() {
+    const lay = MED.lay, r1 = (v) => Math.round(v * 10) / 10;
+    const list = lay.shapes.map((s) => { const o = GEO.obb(s.pts); const rect = GEO.isRect(s.pts); return Object.assign({ id: s.id, type: s.type, label: (isPlotT(s.type) ? s.plot : s.name) || '', cx: r1(o.cx), cz: r1(o.cz), len: r1(o.len), wid: r1(o.wid), angle_deg: r1(o.ang * 180 / Math.PI) }, rect ? {} : { polygon: s.pts.map((q) => [r1(q[0]), r1(q[1])]) }); });
+    const prompt = [
+      'You are tidying a farm map that the owner drew with a finger on a phone (a farm in Ras Al Khaimah, UAE). Units are metres. x grows to the east (right), z grows to the south (down). The farm area is ' + lay.w + ' m wide (x from 0 to ' + lay.w + ') and ' + lay.d + ' m long (z from 0 to ' + lay.d + '). The image shows the drawing, each shape labelled with its id and type.',
+      'Types: open = open field plot, greenhouse, palms = block of date palms, orchard = fruit trees, palmrow = a single line of palms (often along the boundary), pen = animal pen, building, shade = shade hut (areesh), water = pond or water channel (falaj), road, gate = the entrance.',
+      'Each shape is a turned rectangle: centre cx,cz, long side len, short side wid, angle_deg of the long side from the x axis. "polygon" is given only when the owner drew a shape that is not a rectangle.',
+      'Shapes: ' + JSON.stringify(list),
+      'Return a cleaner plan of the SAME shapes:',
+      '- keep every id and its type; never add or remove shapes;',
+      '- make sloppy rectangles exact and straighten their angles (usually 0 or 90 degrees, or the same angle as their neighbours);',
+      '- line up shapes that sit in a row or a column: shared edges, the same width or length where they were clearly meant to match, and equal gaps between repeated shapes (for example several greenhouses side by side);',
+      '- close gaps under about 1.5 m between neighbours and remove overlaps, but keep paths and roads between plots;',
+      '- palm rows, roads and water channels are long thin strips: keep them straight along what they follow;',
+      '- keep everything inside the farm area, and do not move any shape more than about 4 m;',
+      '- keep a polygon only if it is clearly not a rectangle (then give its corner points in "polygon").',
+      'Reply with JSON only, no other text: {"shapes":[{"id":"…","cx":0,"cz":0,"len":0,"wid":0,"angle_deg":0}]} (add "polygon":[[x,z],…] only for polygons).'
+    ].join('\n');
+    let img = null; try { img = await sketchBlob(lay); } catch (e) {}
+    const r = await S.sample.json(prompt, img && S.imagesOk !== false ? { images: [img] } : {});
+    if (!r || !Array.isArray(r.shapes)) throw new Error('bad reply');
+    const ok = (v) => typeof v === 'number' && isFinite(v);
+    let changed = 0; const next = JSON.parse(JSON.stringify(lay));
+    r.shapes.forEach((q) => {
+      const s = next.shapes.find((x) => x.id === q.id); if (!s) return;
+      const o = GEO.obb(s.pts);
+      if (Array.isArray(q.polygon) && q.polygon.length >= 3 && !GEO.isRect(s.pts)) {
+        const pts = q.polygon.filter((p) => Array.isArray(p) && ok(p[0]) && ok(p[1])).map((p) => [r2(p[0]), r2(p[1])]);
+        if (pts.length >= 3) { const c2 = GEO.cen(pts); if (Math.hypot(c2[0] - o.cx, c2[1] - o.cz) < 10) { s.pts = pts; changed++; } }
+        return;
+      }
+      if (![q.cx, q.cz, q.len, q.wid, q.angle_deg].every(ok)) return;
+      let da = (q.angle_deg * Math.PI / 180 - o.ang) % Math.PI; if (da > Math.PI / 2) da -= Math.PI; if (da < -Math.PI / 2) da += Math.PI;
+      if (o.len > 1.3 * o.wid && Math.abs(da) > 20 * Math.PI / 180) return; // a long shape must not be turned sideways
+      if (Math.hypot(q.cx - o.cx, q.cz - o.cz) > 10 || q.len < 0.5 || q.wid < 0.3 || q.len * q.wid > 3 * o.len * o.wid + 20 || q.len * q.wid < (o.len * o.wid) / 3) return;
+      s.pts = GEO.rect(q.cx, q.cz, q.len, q.wid, q.angle_deg * Math.PI / 180).map((p) => [r2(p[0]), r2(p[1])]); changed++;
+    });
+    return { lay: next, changed };
+  }
+  async function finishMap(withAI) {
+    if (!MED || MED.busy) return;
+    MED.busy = true; MED.msg = ''; MED.msgErr = false; MED.sel = null; drawMap(); drawPanel();
+    try {
+      if (withAI) {
+        if (!S.sample || !S.sample.json) throw Object.assign(new Error('noai'), { code: 'noai' });
+        say('✨ ' + mt('المساعد يرتّب الخريطة…', 'The assistant is tidying the map…'));
+        const t = await tidyWithAI(); snap(); MED.lay = t.lay; drawMap();
+      }
+      say('💾 ' + mt('جارٍ الحفظ…', 'Saving…'));
+      const done = await saveLayout(MED.lay, MED.photoDirty ? MED.photo : undefined);
+      if (!done) { MED.busy = false; say(''); drawPanel(); return; }
+      MED.changed = false; closeMapEditor(true); showTab('plantings');
+    } catch (e) {
+      MED.busy = false; say('');
+      MED.msg = e && e.code === 'noai' ? mt('المساعد غير متاح الآن. يمكنك الحفظ كما رسمتها.', 'The assistant is not available. You can save it as drawn.')
+        : e && e.code === 'dup' ? e.message : withAI && !e.saving ? mt('تعذّر الترتيب. حاول مرة أخرى، أو احفظها كما رسمتها.', 'Could not tidy it. Try again, or save it as drawn.') : mt('تعذّر الحفظ. تأكد من الاتصال وحاول مرة أخرى.', 'Could not save. Check the connection and try again.');
+      MED.msgErr = true; drawMap(); drawPanel();
+    }
+  }
+  // Saves the drawing and keeps the plot records in step: new plots are created, renamed ones move
+  // their data to the new number, and plots removed from the map are deleted (after asking).
+  async function saveLayout(lay, photo) {
+    const db = S.db; const digits = (x) => String(x || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^A-Za-z0-9]/g, '').slice(0, 8);
+    const used = new Set();
+    for (const s of lay.shapes) {
+      if (!isPlotT(s.type)) { s.plot = null; continue; }
+      s.plot = digits(s.plot);
+      if (s.plot && used.has(s.plot)) throw Object.assign(new Error(mt('رقم الأرض ' + s.plot + ' مستخدم مرتين. غيّر أحدهما.', 'Plot number ' + s.plot + ' is used twice. Change one of them.')), { code: 'dup' });
+      if (s.plot) used.add(s.plot);
+    }
+    lay.shapes.forEach((s) => { if (isPlotT(s.type) && !s.plot) { let n = 1; while (used.has(String(n))) n++; s.plot = String(n); used.add(s.plot); } });
+    const rows = new Map(S.rows.map((r) => [r.plot, r]));
+    const before = new Set((curLayout() || { shapes: [] }).shapes.filter((s) => s.plot).map((s) => s.plot));
+    lay.shapes.forEach((s) => { if (s.from) before.add(s.from); });
+    const gone = [...before].filter((id) => !used.has(id) && rows.has(id));
+    const lost = gone.filter((id) => rows.get(id).status === 'planted' || rows.get(id).notes);
+    if (gone.length && !confirm(mt('سيتم حذف هذه الأراضي من المزرعة: ' + gone.join('، ') + (lost.length ? ' (فيها بيانات زراعة)' : '') + '. متابعة؟', 'These plots will be removed from the farm: ' + gone.join(', ') + (lost.length ? ' (they have planting records)' : '') + '. Continue?'))) return false;
+    const B = db.batch ? db.batch() : null; const put = (path, v) => (B ? B.set(path, v) : db.doc(path).set(v)), del = (path) => (B ? B.delete(path) : db.doc(path).delete());
+    try {
+      for (const s of lay.shapes) {
+        if (!isPlotT(s.type)) continue;
+        const src = s.from && s.from !== s.plot && rows.has(s.from) ? rows.get(s.from) : rows.get(s.plot);
+        if (src && src.plot === s.plot && src.type === s.type) continue;
+        const doc = src ? Object.assign(cleanDoc(src), { plot: s.plot, type: s.type }) : { plot: s.plot, type: s.type, shape: null, status: 'bare', crop: null, icon: null, planted: null, harvest: null, seeds_used: null, expected_cost: null, expected_revenue: null, expected_profit: null, notes: null, sample: false };
+        await put('data/farm/plots/' + s.plot, doc);
+      }
+      for (const id of gone) await del('data/farm/plots/' + id);
+      if (photo !== undefined) { if (photo) await put('data/farm/map/photo', { data: photo, at: new Date().toISOString() }); else await del('data/farm/map/photo'); }
+      await put('data/farm/map/layout', { v: 2, w: lay.w, d: lay.d, at: new Date().toISOString(), shapes: lay.shapes.map((s) => ({ id: s.id, type: s.type, plot: s.plot || null, name: s.name || null, p: [].concat(...s.pts.map((q) => [r2(q[0]), r2(q[1])])) })) });
+      if (B) await B.commit();
+    } catch (e) { e.saving = true; throw e; }
+    lay.shapes.forEach((s) => { s.from = s.plot; });
+    return true;
   }
 
   function pick(plot, scroll) {
@@ -2147,6 +2589,7 @@ tbody tr{cursor:pointer}
   }
 
   // ---------- CSV ----------
+  $('mapdraw').addEventListener('click', () => openMapEditor());
   $('csv').addEventListener('click', async () => {
     const cols = ['plot', 'type', 'status', 'crop', 'planted', 'harvest', 'seeds_used', 'expected_cost', 'expected_revenue', 'expected_profit', 'notes', 'sample'];
     const q = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -2212,6 +2655,7 @@ tbody tr{cursor:pointer}
     db.collection('data/farm/animals').onSnapshot((snap) => { S.animals = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); lsUp(); }, () => {});
     db.collection('data/farm/milk').onSnapshot((snap) => { S.milk = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); lsUp(); if ($('milkdate') && document.activeElement && !document.activeElement.closest('#milkform')) fillMilkForm(); }, () => {});
     db.collection('data/farm/health').onSnapshot((snap) => { S.health = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); lsUp(); }, () => {});
+    db.doc('data/farm/map/layout').onSnapshot((d) => { S.layout = d.exists ? readLayout(d.data()) : null; S.layoutLoaded = true; renderOverview(); if (!S.edit) renderMap(); }, () => { S.layoutLoaded = true; if (!S.edit) renderMap(); });
     const logsDone = (snap) => { S.logs = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); renderWLog(); renderMyLog(); };
     if (S.worker) { renderMyLog(); db.collection('data/farm/logs').where('phone', '==', window.FARM_ME.phone).where('date', '==', todayStr()).onSnapshot(logsDone, () => {}); }
     else db.collection('data/farm/logs').where('date', '>=', new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)).onSnapshot(logsDone, () => {});
